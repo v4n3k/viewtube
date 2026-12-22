@@ -1,0 +1,525 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const image =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const channel = {
+	id: 2,
+	name: 'Studio',
+	avatarUrl: image,
+	bannerUrl: image,
+	description: 'About',
+	isSubscribed: false,
+	videosCount: 1,
+	subscribersCount: 5,
+};
+const video = {
+	id: 17,
+	title: 'Guest playback',
+	description: 'Demo clip',
+	videoUrl: '/test.webm',
+	previewUrl: image,
+	createdAt: '2025-01-01T12:00:00Z',
+	views: 10,
+	duration: 20,
+	channel,
+	allowComments: true,
+	isLiked: false,
+	isSaved: false,
+	isDisliked: false,
+};
+const list = (items: unknown[]) => ({
+	items,
+	currentPage: 1,
+	totalPages: 1,
+	totalItems: items.length,
+});
+async function mockApi(page: Page, viewer: number | null = null) {
+	if (viewer !== null)
+		await page.context().addCookies([
+			{
+				name: 'authToken',
+				value: 'fixture-' + viewer,
+				url: 'http://127.0.0.1:3317',
+				httpOnly: true,
+			},
+		]);
+	const comments = [45, 70].map(id => ({
+		id,
+		channel,
+		videoId: 17,
+		text: 'Thread ' + id,
+		createdAt: video.createdAt,
+		repliesCount: 1,
+	}));
+	const posted: { parentCommentId: number | null; text: string }[] = [];
+	const threads: string[] = [];
+	let liked = false;
+	await page.route('**/test.webm', route => route.fulfill({ status: 204 }));
+	await page.route('http://127.0.0.1:4327/api/**', async route => {
+		const req = route.request();
+		const path = new URL(req.url()).pathname.slice(4);
+		const json = (data: unknown) =>
+			route.fulfill({
+				contentType: 'application/json',
+				body: JSON.stringify(data),
+			});
+		if (path === '/auth/check_token')
+			return json(
+				viewer !== null
+					? { channelId: viewer || null, userId: 1, login: 'alice' }
+					: null,
+			);
+		if (path === '/channels/6/liked') return json(list(liked ? [video] : []));
+		if (path === '/videos/17') return json({ ...video, isLiked: liked });
+		if (path === '/channels/6/videos/17/like') {
+			liked = true;
+			return route.fulfill({ status: 204 });
+		}
+		if (path === '/channels/2' || path === '/channels/6') return json(channel);
+		if (path === '/channels/2/videos') return json(list([video]));
+		if (path === '/comments/17')
+			return json(
+				list([
+					...comments,
+					...posted
+						.filter(p => !p.parentCommentId)
+						.map((p, i) => ({ ...comments[0], ...p, id: 100 + i })),
+				]),
+			);
+		if (path === '/comments') {
+			posted.push(req.postDataJSON());
+			return json({ id: 101 });
+		}
+		if (path.endsWith('/replies')) {
+			threads.push(path);
+			const id = Number(path.split('/')[2]);
+			return json(
+				posted
+					.filter(p => p.parentCommentId === id)
+					.map((p, i) => ({ ...comments[0], ...p, id: 120 + i })),
+			);
+		}
+		return route.fulfill({ status: 404, json: { error: 'Missing' } });
+	});
+	return { posted, threads };
+}
+
+test('a guest sees public video and channel without a local channel', async ({
+	page,
+}) => {
+	const { threads } = await mockApi(page);
+	await page.goto('/videos/17');
+	await expect(page.getByRole('heading', { name: video.title })).toBeVisible();
+	await expect(page.getByText('Thread 45')).toBeVisible();
+	expect(threads).toEqual([]);
+	await expect(page.getByPlaceholder('Add comment...')).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: 'Like', exact: true }),
+	).toHaveCount(0);
+	await page.goto('/channels/2');
+	await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible();
+});
+test('unavailable video exits loading state', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/videos/404');
+	await expect(
+		page.getByText('Video unavailable.', { exact: false }),
+	).toBeVisible();
+});
+test('regular comment and two open reply forms keep separate parents and refresh', async ({
+	page,
+}) => {
+	const { threads, posted } = await mockApi(page, 6);
+	await page.goto('/videos/17');
+	await expect(page.getByText('Thread 70')).toBeVisible();
+	expect(threads).toEqual([]);
+	for (const id of [45, 70]) {
+		await page
+			.locator('li')
+			.filter({ hasText: 'Thread ' + id })
+			.getByRole('button', { name: 'Reply', exact: true })
+			.click();
+	}
+	await page.getByPlaceholder('Add comment...').fill('Main comment');
+	await page.getByRole('button', { name: 'Comment', exact: true }).click();
+	await expect(page.getByText('Main comment', { exact: true })).toBeVisible();
+	await page.getByPlaceholder('Add reply...').first().fill('Reply to first');
+	await page.getByPlaceholder('Add reply...').first().press('Enter');
+	await expect(page.getByText('Reply to first', { exact: true })).toBeVisible();
+	expect(posted.map(row => row.parentCommentId)).toEqual([null, 45]);
+	expect([...new Set(threads)]).toEqual(['/comments/45/replies']);
+});
+test('private page sends guests to sign in', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/upload-video');
+	await expect(page).toHaveURL(/\/auth\/sign-in$/);
+});
+
+test('like refreshes both the active controls and the cached liked feed', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.goto('/videos/17');
+	await expect(
+		page.getByRole('button', { name: 'Like', exact: true }),
+	).toBeVisible();
+	await page.getByRole('link', { name: 'Liked videos' }).click();
+	await expect(page.getByText('No videos found')).toBeVisible();
+	await page.goBack();
+	const like = page.getByRole('button', { name: 'Like', exact: true });
+	await like.click();
+	await expect(like).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('link', { name: 'Liked videos' }).click();
+	await expect(page).toHaveURL(/\/liked-videos$/);
+	await expect(
+		page.getByRole('heading', { name: video.title, level: 3 }),
+	).toBeVisible();
+});
+
+test('first page stays mounted during pagination', async ({ page }) => {
+	await mockApi(page, 6);
+	let release!: () => void;
+	const wait = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	await page.route('**/channels/6/liked?*', async route => {
+		const index = Number(
+			new URL(route.request().url()).searchParams.get('page'),
+		);
+		if (index === 2) await wait;
+		return route.fulfill({
+			json: {
+				items: [{ ...video, title: 'Page ' + index, id: index }],
+				currentPage: index,
+				totalItems: 2,
+				totalPages: 2,
+			},
+		});
+	});
+	const more = page.waitForRequest(request =>
+		request.url().includes('liked?page=2'),
+	);
+	await page.goto('/liked-videos');
+	await more;
+	await expect(page.getByRole('heading', { name: 'Page 1' })).toBeVisible();
+	release();
+	await expect(page.getByRole('heading', { name: 'Page 2' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Page 1' })).toBeVisible();
+});
+
+test('failed visibility change rolls back the optimistic update', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.route('**/channels/6/my-videos?*', route =>
+		route.fulfill({
+			json: list([{ ...video, visibility: 'public', commentsCount: 2 }]),
+		}),
+	);
+	let release!: () => void;
+	const wait = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	await page.route('**/channels/6/videos/17/visibility', async route => {
+		await wait;
+		return route.fulfill({ status: 500, json: { error: 'Unavailable' } });
+	});
+	await page.goto('/my-videos');
+	const toggle = page.getByRole('checkbox', { name: 'Public' });
+	await expect(toggle).toBeChecked();
+	await page.getByText('Public', { exact: true }).click();
+	await expect(toggle).not.toBeChecked();
+	release();
+	await expect(toggle).toBeChecked();
+	await expect(page.getByText('Failed to change visibility')).toBeVisible();
+});
+
+test('upload form sends multipart data and routes to the refreshed catalog', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.route('**/channels/6/my-videos?*', route =>
+		route.fulfill({
+			json: list([{ ...video, visibility: 'public', commentsCount: 0 }]),
+		}),
+	);
+	await page.route('**/channels/6/videos/upload', route =>
+		route.fulfill({ status: 201, json: { id: 17 } }),
+	);
+	await page.goto('/upload-video');
+	await page.getByPlaceholder('Title', { exact: true }).fill('Test upload');
+	await page
+		.getByPlaceholder('Description', { exact: true })
+		.fill('Test description');
+	const inputs = page.locator('input[type=file]');
+	await inputs.first().setInputFiles({
+		name: 'example.mp4',
+		mimeType: 'video/mp4',
+		buffer: Buffer.from('video'),
+	});
+	await inputs.last().setInputFiles({
+		name: 'preview.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from(image.split(',')[1], 'base64'),
+	});
+	const request = page.waitForRequest('**/channels/6/videos/upload');
+	await page.getByRole('button', { name: 'Upload', exact: true }).click();
+	expect((await request).headers()['content-type']).toContain(
+		'multipart/form-data; boundary=',
+	);
+	await expect(page).toHaveURL(/\/my-videos$/);
+	await expect(page.getByRole('heading', { name: video.title })).toBeVisible();
+});
+
+test('switching and removing the active channel follow the server session', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let active: number | null = 6;
+	let channels = [
+		{ ...channel, id: 6, name: 'First', createdAt: video.createdAt },
+		{ ...channel, id: 7, name: 'Second', createdAt: video.createdAt },
+	];
+	await page.route('**/api/auth/check_token', route =>
+		route.fulfill({ json: { userId: 1, login: 'alice', channelId: active } }),
+	);
+	await page.route('**/api/me/channels', route =>
+		route.fulfill({ json: channels }),
+	);
+	await page.route('**/api/channels/select/7', route => {
+		active = 7;
+		return route.fulfill({ json: { id: 7 } });
+	});
+	await page.route('**/api/channels/7', route => {
+		if (route.request().method() === 'DELETE') {
+			channels = channels.filter(c => c.id !== 7);
+			active = 6;
+			return route.fulfill({ status: 204 });
+		}
+		return route.fulfill({ json: channels[1] });
+	});
+	await page.goto('/my-channels');
+	await page.getByRole('button', { name: 'Select', exact: true }).click();
+	await expect(
+		page.getByRole('link', { name: 'You', exact: true }),
+	).toHaveAttribute('href', '/channels/7');
+	await page
+		.locator('li')
+		.filter({ hasText: 'Second' })
+		.getByRole('button', { name: 'Delete' })
+		.click();
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Delete' })
+		.click();
+	await expect(
+		page.getByRole('link', { name: 'You', exact: true }),
+	).toHaveAttribute('href', '/channels/6');
+	await expect(page.getByRole('heading', { name: 'Second' })).toHaveCount(0);
+});
+
+test('an authenticated user without a channel can only use account pages', async ({
+	page,
+}) => {
+	await mockApi(page, 0);
+	await page.goto('/upload-video');
+	await expect(page).toHaveURL(/\/create-channel$/);
+	await expect(
+		page.getByRole('heading', { name: 'Create channel' }),
+	).toBeVisible();
+});
+
+test('server hydration and a failed session refresh preserve upload state', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let checks = 0;
+	await page.route('**/api/auth/check_token', route => {
+		checks++;
+		return route.fulfill({ status: 503, json: { error: 'Offline' } });
+	});
+	await page.goto('/upload-video');
+	const title = page.getByPlaceholder('Title', { exact: true });
+	await title.fill('Draft');
+	await page.getByLabel('Upload video', { exact: true }).setInputFiles({
+		name: 'draft.webm',
+		mimeType: 'video/webm',
+		buffer: Buffer.from('video'),
+	});
+	expect(checks).toBe(0);
+	await page.evaluate(() =>
+		window.dispatchEvent(new Event('visibilitychange')),
+	);
+	await expect(
+		page.getByText('Unable to refresh your session.', { exact: false }),
+	).toBeVisible();
+	await expect(title).toHaveValue('Draft');
+	await expect(page.getByText('draft.webm')).toBeVisible();
+});
+
+test('only an expanded thread is fetched, reopening uses its cache', async ({
+	page,
+}) => {
+	const { threads } = await mockApi(page);
+	await page.goto('/videos/17');
+	const toggle = page.getByRole('button', { name: '1 reply' }).first();
+	await toggle.click();
+	await expect.poll(() => threads).toEqual(['/comments/45/replies']);
+	await toggle.click();
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	expect(threads).toEqual(['/comments/45/replies']);
+});
+
+test('statistics load only the final range for each metric', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	const requests: URLSearchParams[] = [];
+	await page.route('**/videos/17/stats?*', route => {
+		requests.push(new URL(route.request().url()).searchParams);
+		return route.fulfill({ json: [{ timestamp: '2025-01-02', value: 1 }] });
+	});
+	await page.goto('/videos/17/statistics');
+	await expect(page.locator('canvas')).toHaveCount(3);
+	expect(requests.map(p => p.get('metricType')).sort()).toEqual([
+		'dislike',
+		'like',
+		'view',
+	]);
+	expect(requests.every(p => p.get('granularity') === 'day')).toBe(true);
+	await page.getByRole('button', { name: '24 hours' }).first().click();
+	await expect.poll(() => requests.length).toBe(4);
+	expect(requests[3].get('granularity')).toBe('hour');
+});
+
+test('mobile feed fits and restores the scroll position after opening a video', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 720 });
+	await mockApi(page, 6);
+	await page.route('**/channels/6/liked?*', route =>
+		route.fulfill({
+			json: list(
+				Array.from({ length: 25 }, (_, i) => ({
+					...video,
+					id: i + 1,
+					title: 'Video ' + (i + 1),
+				})),
+			),
+		}),
+	);
+	await page.goto('/liked-videos');
+	const link = page.getByRole('link', { name: 'Video 17', exact: true });
+	await expect(link).toBeVisible();
+	await link.scrollIntoViewIfNeeded();
+	const main = page.getByRole('main');
+	const scroll = () => main.evaluate(el => el.parentElement!.scrollTop);
+	await expect.poll(scroll).toBeGreaterThan(500);
+	expect(
+		await main.evaluate(
+			el => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth,
+		),
+	).toBe(true);
+	const position = await scroll();
+	await link.click();
+	await expect(page.getByRole('heading', { name: video.title })).toBeVisible();
+	await page.goBack();
+	await expect(link).toBeVisible();
+	await expect.poll(scroll).toBeCloseTo(position, 0);
+});
+
+test('a failed media load renews the URL only once', async ({ page }) => {
+	await mockApi(page);
+	let calls = 0;
+	await page.route('**/api/videos/17', route =>
+		route.fulfill({
+			json: { ...video, videoUrl: '/failed-' + ++calls + '.webm' },
+		}),
+	);
+	await page.route('**/failed-*.webm', route => route.fulfill({ status: 403 }));
+	await page.goto('/videos/17');
+	await expect(
+		page.getByText('This video could not be played.', { exact: false }),
+	).toBeVisible();
+	expect(calls).toBe(2);
+});
+
+test('registration sends parsed data once and signs in once', async ({
+	page,
+}) => {
+	await mockApi(page);
+	const calls: string[] = [];
+	await page.route('**/api/auth/sign_*', route => {
+		calls.push(route.request().url().split('/').pop()!);
+		expect(route.request().postDataJSON().login).toBe('alice');
+		expect(route.request().postDataJSON()).not.toHaveProperty('email');
+		return route.fulfill({
+			json: { userId: 1, login: 'alice', channelId: null },
+		});
+	});
+	await page.goto('/auth/sign-up');
+	await page.getByLabel('Login').fill('   alice ');
+	await page.getByLabel('Password', { exact: true }).fill('example123');
+	await page.getByLabel('Confirm Password').fill('example123');
+	await page.getByRole('button', { name: 'Sign Up' }).click();
+	await expect(page).toHaveURL('http://127.0.0.1:3317/');
+	expect(calls).toEqual(['sign_up', 'sign_in']);
+});
+
+test('both reaction controls stay locked until the mutation settles', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let release!: () => void;
+	const wait = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	await page.route('**/videos/17/like', async route => {
+		await wait;
+		await route.fulfill({ status: 204 });
+	});
+	await page.goto('/videos/17');
+	const like = page.getByRole('button', { name: 'Like', exact: true });
+	const dislike = page.getByRole('button', { name: 'Dislike', exact: true });
+	await like.click();
+	await expect(like).toBeDisabled();
+	await expect(dislike).toBeDisabled();
+	release();
+	await expect(dislike).toBeEnabled();
+});
+
+test('registration failure during automatic login links to sign-in without re-registering', async ({
+	page,
+}) => {
+	await mockApi(page);
+	await page.route('**/api/auth/sign_up', route =>
+		route.fulfill({ status: 201, json: { message: 'Created' } }),
+	);
+	await page.route('**/api/auth/sign_in', route =>
+		route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+	);
+	await page.goto('/auth/sign-up');
+	await page.getByLabel('Login').fill('alice');
+	await page.getByLabel('Password', { exact: true }).fill('example123');
+	await page.getByLabel('Confirm Password').fill('example123');
+	await page.getByRole('button', { name: 'Sign Up' }).click();
+	await expect(
+		page.getByText('Your account was created', { exact: false }),
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+		'href',
+		'/auth/sign-in',
+	);
+});
+
+test('a confirmed expired session redirects even if the cached session was valid', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.route('**/channels/6/liked?*', route =>
+		route.fulfill({ status: 401, json: { error: 'Sign in required' } }),
+	);
+	await page.goto('/liked-videos');
+	await expect(page).toHaveURL(/\/auth\/sign-in$/);
+});
