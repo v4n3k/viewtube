@@ -1,2 +1,1 @@
-export { useSubscribeToChannel } from './useSubscribeToChannel';
-export { useUnsubscribeFromChannel } from './useUnsubscribeFromChannel';
+export { useToggleSubscription } from './useToggleSubscription';

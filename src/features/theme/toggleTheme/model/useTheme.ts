@@ -16,7 +16,7 @@ export const useTheme = () => {
 		const initialTheme = getInitialThemeClient();
 		setTheme(initialTheme);
 		applyThemeToDOM(initialTheme);
-	}, []);
+	}, [setTheme]);
 
 	const toggleTheme = useCallback(() => {
 		const currentTheme = useThemeStore.getState().theme;

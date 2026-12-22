@@ -1,4 +1,5 @@
 .myVideoCard {
+	position: relative;
 	display: flex;
 	gap: var(--spacing-xl);
 	width: 100%;
@@ -107,4 +108,50 @@
 	flex-direction: column;
 	gap: var(--spacing-sm);
 	margin: auto 0;
+}
+.actions,
+.visibility {
+	position: relative;
+	z-index: 2;
+	cursor: default;
+}
+.cardLink {
+	color: inherit;
+	text-decoration: none;
+}
+.cardLink::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: var(--border-radius-sm);
+}
+.cardLink:focus-visible::after {
+	outline: 2px solid currentColor;
+}
+
+@media (max-width: 1250px) {
+	.myVideoCard {
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+	.titleAndDescription {
+		overflow-wrap: anywhere;
+	}
+	.stats {
+		flex-wrap: wrap;
+		width: 100%;
+	}
+	.actions,
+	.visibility {
+		flex-direction: row;
+		margin: 0;
+		flex-wrap: wrap;
+	}
+	.actions > button {
+		width: auto;
+	}
+	.previewContainer {
+		max-width: 100%;
+	}
 }

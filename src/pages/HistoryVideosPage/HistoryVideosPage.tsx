@@ -1,8 +1,8 @@
-'use client';
+import { ProtectedPage } from '@/features/auth/ProtectedPage';
+import { VideoFeed } from '@/features/video/VideoFeed';
 
-import { withAuth } from '@/features/auth/checkAuth';
-import { HistoryVideosList } from '@/features/video/getHistoryVideos';
-
-export const HistoryVideosPage = withAuth(() => {
-	return <HistoryVideosList />;
-});
+export const HistoryVideosPage = () => (
+	<ProtectedPage>
+		<VideoFeed type='history' title='History' />
+	</ProtectedPage>
+);

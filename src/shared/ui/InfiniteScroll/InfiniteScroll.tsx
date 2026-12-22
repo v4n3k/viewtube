@@ -29,7 +29,7 @@ export const InfiniteScroll = ({
 				onFetchMore();
 			}
 		},
-		[hasMore, isLoading, onFetchMore]
+		[hasMore, isLoading, onFetchMore],
 	);
 
 	useEffect(() => {
@@ -42,9 +42,6 @@ export const InfiniteScroll = ({
 		observer.observe(loaderRef.current);
 
 		return () => {
-			if (loaderRef.current) {
-				observer.unobserve(loaderRef.current);
-			}
 			observer.disconnect();
 		};
 	}, [observerCallback, rootMargin]);

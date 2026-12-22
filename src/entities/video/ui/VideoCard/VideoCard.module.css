@@ -8,12 +8,11 @@
 	list-style: none;
 	cursor: pointer;
 
-	--hover-bg-color: transparent;
-	--hover-bg-opacity: 0;
+	isolation: isolate;
 }
 
-.videoCard::before {
-	content: '';
+.tint {
+	opacity: 0;
 	position: absolute;
 	inset: 0.5%;
 	border-radius: var(--border-radius-sm);
@@ -24,21 +23,21 @@
 	transition: 0.3s ease-in-out;
 }
 
-.videoCard:hover::before {
+.videoCard:is(:hover, :focus-within) .tint {
 	inset: 0;
-	background-color: var(--hover-bg-color);
-	opacity: var(--hover-bg-opacity);
+
+	opacity: 0.4;
 	transform: scaleX(1.05) scaleY(1.065);
 }
 
 .videoCard:hover .title {
-	color: color-mix(in srgb, var(--color-text) 70%, var(--hover-text-rgb) 30%);
+	color: color-mix(in srgb, var(--color-text) 70%, var(--color-secondary) 30%);
 	transition: 0.3s ease-in-out;
 }
 
 .videoCard:hover .videoStats,
 .videoCard:hover .channelName {
-	color: color-mix(in srgb, var(--color-text) 30%, var(--hover-text-rgb) 70%);
+	color: color-mix(in srgb, var(--color-text) 30%, var(--color-secondary) 70%);
 	transition: 0.3s ease-in-out;
 }
 
@@ -93,7 +92,7 @@
 .videoInfo {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-xss);
+	gap: var(--spacing-2xs);
 }
 
 .title {
@@ -115,4 +114,26 @@
 .videoStats {
 	font-size: var(--font-size-sm);
 	color: var(--color-secondary);
+}
+.channelName,
+.channelAvatarLink {
+	position: relative;
+	z-index: 2;
+}
+:global(html[data-theme='dark']) .videoCard:is(:hover, :focus-within) .tint {
+	opacity: 0.5;
+}
+.cardLink {
+	color: inherit;
+	text-decoration: none;
+}
+.cardLink::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: var(--border-radius-sm);
+}
+.cardLink:focus-visible::after {
+	outline: 2px solid currentColor;
 }

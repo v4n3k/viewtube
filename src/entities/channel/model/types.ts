@@ -1,6 +1,4 @@
-import type { ChannelAuthor } from '@/entities/user/model';
-
-export interface Channel {
+export interface ChannelDTO {
 	id: number;
 	name: string;
 	description: string;
@@ -8,13 +6,17 @@ export interface Channel {
 	bannerUrl: string;
 	subscribersCount: number;
 	videosCount: number;
-	author: ChannelAuthor;
-	isSubscribed: boolean;
-	createdAt: Date;
+	createdAt: string;
 }
+
+export interface ChannelDetailsDTO extends ChannelDTO {
+	isSubscribed: boolean;
+}
+
+export type Channel = Omit<ChannelDTO, 'createdAt'> & { createdAt: Date };
 
 export interface Subscription {
 	subscriberChannelId: number;
 	subscribedToChannelId: number;
-	createdAt: Date;
+	createdAt: string;
 }

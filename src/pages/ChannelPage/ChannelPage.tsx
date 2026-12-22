@@ -1,12 +1,12 @@
-import { ChannelVideosList } from '@/features/video/getChannelVideos';
+import { VideoFeed } from '@/features/video/VideoFeed';
 import { ChannelHeader } from '@/widgets/channel/ChannelHeader';
 import styles from './ChannelPage.module.css';
 
-export const ChannelPage = () => {
+export const ChannelPage = ({ channelId }: { channelId: number }) => {
 	return (
 		<div className={styles.channelPage}>
-			<ChannelHeader />
-			<ChannelVideosList />
+			<ChannelHeader channelId={channelId} />
+			<VideoFeed type='videos' channelId={channelId} />
 		</div>
 	);
 };

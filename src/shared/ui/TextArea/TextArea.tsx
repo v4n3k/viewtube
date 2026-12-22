@@ -32,7 +32,7 @@ export const TextArea = ({
 				className={clsx(
 					styles.textArea,
 					{ [styles.error]: errorMessage },
-					className
+					className,
 				)}
 				ref={ref}
 				id={id}

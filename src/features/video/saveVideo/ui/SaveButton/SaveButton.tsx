@@ -2,30 +2,25 @@
 
 import { Button, Show } from '@/shared/ui';
 import { BookmarkIcon, FillBookmarkIcon } from '@/shared/ui/icons';
-import { ComponentProps } from 'react';
-import { useSaveVideo, useUnsaveVideo } from '../../model';
+import { useToggleSaveVideo } from '../../../useVideoAction';
 import styles from './SaveButton.module.css';
 
-interface SaveButtonProps extends ComponentProps<'button'> {
-	isSaved: boolean;
-}
-
 const ICON_SIZE = 20;
-
-export const SaveButton = ({ isSaved, ...props }: SaveButtonProps) => {
-	const { saveVideo } = useSaveVideo();
-	const { unsaveVideo } = useUnsaveVideo();
-
-	const toggleSaveVideo = () => {
-		if (isSaved) {
-			unsaveVideo();
-		} else {
-			saveVideo();
-		}
-	};
-
+export function SaveButton({
+	videoId,
+	isSaved,
+}: {
+	videoId: number;
+	isSaved: boolean;
+}) {
+	const { mutate, isPending } = useToggleSaveVideo(videoId);
 	return (
-		<Button className={styles.saveButton} onClick={toggleSaveVideo} {...props}>
+		<Button
+			disabled={isPending}
+			aria-pressed={isSaved}
+			className={styles.saveButton}
+			onClick={() => mutate(!isSaved)}
+		>
 			<Show when={isSaved}>
 				<FillBookmarkIcon size={ICON_SIZE} /> Saved
 			</Show>
@@ -34,4 +29,4 @@ export const SaveButton = ({ isSaved, ...props }: SaveButtonProps) => {
 			</Show>
 		</Button>
 	);
-};
+}

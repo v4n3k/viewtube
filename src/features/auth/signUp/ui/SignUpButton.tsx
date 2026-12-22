@@ -1,7 +1,7 @@
 import { Button } from '@/shared/ui';
 import { ComponentProps } from 'react';
 
-interface SignUpButtonProps extends ComponentProps<typeof Button> {}
+type SignUpButtonProps = ComponentProps<typeof Button>;
 
 export const SignUpButton = ({ ...props }: SignUpButtonProps) => {
 	return (

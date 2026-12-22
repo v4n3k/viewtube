@@ -1,0 +1,9 @@
+.actions {
+	display: flex;
+	gap: var(--spacing-sm);
+}
+
+.replyButton {
+	font-size: var(--font-size-sm);
+	width: fit-content;
+}

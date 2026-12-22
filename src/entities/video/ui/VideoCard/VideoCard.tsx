@@ -1,84 +1,95 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
-import { useThemeStore } from '@/shared/lib/theme';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { Avatar, Link } from '@/shared/ui';
-import { useRouter } from 'next/navigation';
-import { memo } from 'react';
+import NextLink from 'next/link';
+import { memo, useState, useEffect } from 'react';
 import { useExtractColors } from 'react-extract-colors';
-import { formatDateAgo, formatDuration, formatViews } from '../../lib';
-import { Video, VideoWithoutChannel } from '../../model';
+import { formatDateAgo } from '@/shared/lib/format';
+import { formatDuration, formatViews } from '../../lib';
+import { VideoCardDTO } from '../../model';
+import Image from 'next/image';
 import styles from './VideoCard.module.css';
 
 interface VideoCardProps {
-	video: Video | VideoWithoutChannel;
+	video: VideoCardDTO;
 }
 
-const hasChannelInfo = (video: Video | VideoWithoutChannel): video is Video => {
+const colors = new Map<number, string>();
+function PreviewColor({ id, url }: { id: number; url: string }) {
+	const { lighterColor } = useExtractColors(url, { format: 'rgb' });
+	useEffect(() => {
+		if (!lighterColor) return;
+		colors.set(id, lighterColor);
+		if (colors.size > 200) colors.delete(colors.keys().next().value!);
+	}, [id, lighterColor]);
 	return (
-		'channelId' in video &&
-		typeof video.channelId === 'number' &&
-		'channelName' in video &&
-		typeof video.channelName === 'string' &&
-		'channelAvatar' in video &&
-		typeof video.channelAvatar === 'string'
+		<span
+			aria-hidden
+			className={styles.tint}
+			style={{ backgroundColor: lighterColor ?? undefined }}
+		/>
 	);
-};
-
-export const VideoCard = memo(({ video }: VideoCardProps) => {
-	const router = useRouter();
-	const theme = useThemeStore(state => state.theme);
-
-	const previewColors = useExtractColors(video.previewUrl, { format: 'rgb' });
-
+}
+export const VideoCard = memo(function VideoCard({ video }: VideoCardProps) {
 	const { id, title, previewUrl, duration, views } = video;
 	const createdAt = new Date(video.createdAt);
-
-	const handleCardClick = () => {
-		router.push(PATH_GENERATORS.video(id));
-	};
-
-	const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-		e.stopPropagation();
-	};
-
-	const videoCardStyle = {
-		'--hover-bg-color': previewColors.lighterColor || 'transparent',
-		'--hover-bg-opacity': theme === 'dark' ? '0.5' : '0.4',
-	} as React.CSSProperties;
-
+	const [hovered, setHovered] = useState(false);
+	const [cached] = useState(() => colors.get(id));
 	return (
 		<li
 			className={styles.videoCard}
-			onClick={handleCardClick}
-			style={videoCardStyle}
+			onPointerEnter={() => setHovered(true)}
+			onFocus={() => setHovered(true)}
 		>
+			{cached ? (
+				<span
+					aria-hidden
+					className={styles.tint}
+					style={{ backgroundColor: cached }}
+				/>
+			) : (
+				hovered && <PreviewColor id={id} url={previewUrl} />
+			)}
 			<div className={styles.previewContainer}>
-				<img className={styles.preview} src={previewUrl} alt={title} />
+				<Image
+					unoptimized
+					fill
+					loading='lazy'
+					className={styles.preview}
+					src={previewUrl}
+					alt={title}
+				/>
 				<span className={styles.duration}>{formatDuration(duration)}</span>
 			</div>
 
 			<div className={styles.videoDetails}>
-				{hasChannelInfo(video) && (
+				{video.channelId && (
 					<Link
 						className={styles.channelAvatarLink}
 						hoverEffect='text'
 						href={PATH_GENERATORS.channel(video.channelId)}
-						onClick={handleLinkClick}
 					>
 						<Avatar src={video.channelAvatar} size='lg' />
 					</Link>
 				)}
 
 				<div className={styles.videoInfo}>
-					<h3 className={styles.title}>{title}</h3>
+					<h3 className={styles.title}>
+						<NextLink
+							className={styles.cardLink}
+							href={PATH_GENERATORS.video(id)}
+							prefetch={false}
+						>
+							{title}
+						</NextLink>
+					</h3>
 
-					{hasChannelInfo(video) && (
+					{video.channelId && (
 						<Link
 							className={styles.channelName}
 							hoverEffect='text'
 							href={PATH_GENERATORS.channel(video.channelId)}
-							onClick={handleLinkClick}
 						>
 							{video.channelName}
 						</Link>

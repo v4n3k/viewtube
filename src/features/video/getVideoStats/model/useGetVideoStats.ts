@@ -1,22 +1,24 @@
 'use client';
 
-import { getVideoStats, GetVideoStatsParams } from '@/entities/video/api';
+import { useSession } from '@/entities/session';
+import { getVideoStats, type GetVideoStatsParams } from '@/entities/video/api';
+import { keys } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
 
-export const useGetVideoStats = (
-	params: Omit<GetVideoStatsParams, 'videoId'>
-) => {
-	const videoId = Number(useParams()?.videoId);
+export function useGetVideoStats(params: GetVideoStatsParams) {
+	const { videoId, startDate, endDate, metricType, granularity } = params;
+	const { userId } = useSession();
 
-	const { startDate, endDate, metricType } = params;
-
-	const query = useQuery({
-		queryKey: ['videoStats', videoId, metricType, startDate, endDate],
-		queryFn: () => getVideoStats({ videoId, ...params }),
-		enabled: !!videoId && !!startDate && !!endDate && !!metricType,
-		staleTime: 60 * 1000,
+	return useQuery({
+		queryKey: keys.stats(
+			videoId,
+			metricType,
+			String(userId),
+			granularity,
+			startDate,
+			endDate,
+		),
+		queryFn: ({ signal }) => getVideoStats(params, signal),
+		enabled: !!userId,
 	});
-
-	return { stats: query.data, ...query };
-};
+}

@@ -2,17 +2,28 @@
 
 import { Button, TextField } from '@/shared/ui';
 import { ChangeEvent, FormEvent, useEffect, useRef } from 'react';
-import { useCreateReply } from '../../model';
+import { useCreateComment } from '../../../createComment';
 import styles from './CreateReplyForm.module.css';
 
 interface ReplyFormProps {
 	onCancel: () => void;
+	onSuccess: () => void;
+	videoId: number;
+	commentId: number;
 }
 
-export const CreateReplyForm = ({ onCancel }: ReplyFormProps) => {
+export const CreateReplyForm = ({
+	onCancel,
+	onSuccess,
+	videoId,
+	commentId,
+}: ReplyFormProps) => {
 	const inputRef = useRef<HTMLInputElement>(null);
 
-	const { createReply, isSuccess, text, setText } = useCreateReply();
+	const { createComment, isPending, text, setText } = useCreateComment(
+		videoId,
+		commentId,
+	);
 
 	const handleTextChange = (e: ChangeEvent<HTMLInputElement>) => {
 		setText(e.target.value);
@@ -20,15 +31,8 @@ export const CreateReplyForm = ({ onCancel }: ReplyFormProps) => {
 
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		createReply();
+		createComment(onSuccess);
 	};
-
-	useEffect(() => {
-		if (isSuccess) {
-			setText('');
-			onCancel();
-		}
-	}, [isSuccess, setText, onCancel]);
 
 	useEffect(() => {
 		if (inputRef.current) {
@@ -48,7 +52,7 @@ export const CreateReplyForm = ({ onCancel }: ReplyFormProps) => {
 				<Button type='button' background='transparent' onClick={onCancel}>
 					Cancel
 				</Button>
-				<Button type='submit' disabled={!text.trim()}>
+				<Button type='submit' disabled={isPending || !text.trim()}>
 					Reply
 				</Button>
 			</div>

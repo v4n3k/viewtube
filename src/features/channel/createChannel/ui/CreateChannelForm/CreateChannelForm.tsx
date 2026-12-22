@@ -1,20 +1,16 @@
 'use client';
 
-import { isZodError } from '@/shared/lib';
+import { useMediaForm } from '@/shared/lib/forms/useMediaForm';
 import { Button, ImageUploadInput, TextArea, TextField } from '@/shared/ui';
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+
 import { createChannelFormSchema, useCreateChannel } from '../../model';
 import styles from './CreateChannelForm.module.css';
 
-interface FormState {
+type FormState = {
 	name: string;
 	description: string;
 	avatarFile: File | null;
 	bannerFile: File | null;
-}
-
-type FormErrors = {
-	[P in keyof FormState]?: string;
 };
 
 const initialFormState: FormState = {
@@ -25,95 +21,15 @@ const initialFormState: FormState = {
 };
 
 export const CreateChannelForm = () => {
-	const [form, setForm] = useState<FormState>(initialFormState);
-	const [errors, setErrors] = useState<FormErrors>({});
+	const { createChannel, isPending } = useCreateChannel();
 
-	const { createChannel, isPending, isSuccess } = useCreateChannel();
-
-	useEffect(() => {
-		if (isSuccess) {
-			resetForm();
-		}
-	}, [isSuccess]);
-
+	const { form, errors, update, handleSubmit, resetForm } = useMediaForm(
+		initialFormState,
+		createChannelFormSchema,
+		createChannel,
+		isPending,
+	);
 	const { name, description, avatarFile, bannerFile } = form;
-
-	const resetForm = () => {
-		setForm(initialFormState);
-		setErrors({});
-	};
-
-	const validate = (): FormErrors => {
-		try {
-			createChannelFormSchema.parse(form);
-			return {};
-		} catch (err) {
-			const fieldErrors: FormErrors = {};
-
-			if (isZodError(err)) {
-				err.issues.forEach(issue => {
-					const path = issue.path[0] as keyof FormErrors;
-					fieldErrors[path] = issue.message;
-				});
-			}
-
-			return fieldErrors;
-		}
-	};
-
-	const checkErrors = (key: keyof FormState) => {
-		if (errors[key]) {
-			setErrors(prev => ({ ...prev, [key]: undefined }));
-		}
-	};
-
-	const handleFileSelect = (key: keyof FormState, file: File | null) => {
-		setForm(prev => ({ ...prev, [key]: file }));
-		checkErrors(key);
-	};
-
-	const handleTextChange = (
-		key: keyof FormState,
-		e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-	) => {
-		setForm(prev => ({ ...prev, [key]: e.target.value }));
-		checkErrors(key);
-	};
-
-	const handleAvatarFileSelect = (file: File | null) => {
-		handleFileSelect('avatarFile', file);
-	};
-
-	const handleBannerFileSelect = (file: File | null) => {
-		handleFileSelect('bannerFile', file);
-	};
-
-	const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
-		handleTextChange('name', e);
-	};
-
-	const handleDescriptionChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-		handleTextChange('description', e);
-	};
-
-	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-		e.preventDefault();
-
-		const validationErrors = validate();
-
-		if (Object.keys(validationErrors).length > 0) {
-			setErrors(validationErrors);
-			return;
-		}
-
-		const formData = new FormData();
-		formData.append('name', name);
-		formData.append('description', description);
-		if (avatarFile) formData.append('avatarFile', avatarFile);
-		if (bannerFile) formData.append('bannerFile', bannerFile);
-
-		createChannel(formData);
-	};
 
 	return (
 		<section className={styles.formContainer}>
@@ -121,34 +37,38 @@ export const CreateChannelForm = () => {
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<div className={styles.bannerContainer}>
 					<ImageUploadInput
+						disabled={isPending}
 						className={styles.bannerUploadInput}
 						initialImage={bannerFile}
 						placeholder='Upload banner'
-						onImageSelect={handleBannerFileSelect}
+						onImageSelect={value => update('bannerFile', value)}
 						errorMessage={errors.bannerFile}
 						aspectRatio='banner'
 					/>
 				</div>
 				<div className={styles.inputsContainer}>
 					<ImageUploadInput
+						disabled={isPending}
 						className={styles.avatarUploadInput}
 						initialImage={avatarFile}
 						placeholder='Upload avatar'
-						onImageSelect={handleAvatarFileSelect}
+						onImageSelect={value => update('avatarFile', value)}
 						errorMessage={errors.avatarFile}
 						roundedFull
 					/>
 					<div className={styles.textInputsContainer}>
 						<TextField
+							disabled={isPending}
 							type='text'
 							value={name}
-							onChange={handleNameChange}
+							onChange={event => update('name', event.target.value)}
 							placeholder='Title'
 							errorMessage={errors.name}
 						/>
 						<TextArea
+							disabled={isPending}
 							value={description}
-							onChange={handleDescriptionChange}
+							onChange={event => update('description', event.target.value)}
 							placeholder='Description'
 							errorMessage={errors.description}
 						/>
@@ -156,7 +76,12 @@ export const CreateChannelForm = () => {
 				</div>
 
 				<div className={styles.buttonsContainer}>
-					<Button type='button' background='transparent' onClick={resetForm}>
+					<Button
+						type='button'
+						disabled={isPending}
+						background='transparent'
+						onClick={resetForm}
+					>
 						Reset
 					</Button>
 					<Button type='submit' isLoading={isPending}>

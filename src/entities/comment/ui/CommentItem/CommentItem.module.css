@@ -28,13 +28,3 @@
 	font-weight: var(--font-weight-sm);
 	line-height: 1.25;
 }
-
-.actions {
-	display: flex;
-	gap: var(--spacing-sm);
-}
-
-.replyButton {
-	font-size: var(--font-size-sm);
-	width: fit-content;
-}

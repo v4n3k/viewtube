@@ -46,3 +46,12 @@
 	justify-content: flex-end;
 	gap: var(--spacing-md);
 }
+
+@media (max-width: 600px) {
+	.inputsContainer {
+		flex-direction: column;
+	}
+	.bannerContainer {
+		min-height: 110px;
+	}
+}

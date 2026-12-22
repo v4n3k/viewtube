@@ -1,38 +1,14 @@
+'use client';
+
 import { getRepliesToComment } from '@/entities/comment/api';
+import { keys } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
 
-interface UseGetRepliesToCommentParams {
-	commentId: number;
-}
-
-export const useGetRepliesToComment = ({
-	commentId,
-}: UseGetRepliesToCommentParams) => {
-	const query = useQuery({
-		queryKey: ['repliesToComment', commentId],
-
-		queryFn: () => getRepliesToComment(commentId),
-
-		enabled: commentId !== null,
-
-		select: data => {
-			if (data) {
-				return data?.map(reply => ({
-					...reply,
-					createdAt: new Date(reply.createdAt),
-				}));
-			}
-			return [];
-		},
+export function useGetRepliesToComment(commentId: number) {
+	return useQuery({
+		queryKey: keys.replies(commentId),
+		queryFn: ({ signal }) => getRepliesToComment(commentId, signal),
+		select: data =>
+			data.map(reply => ({ ...reply, createdAt: new Date(reply.createdAt) })),
 	});
-
-	const refetchRepliesToComment = () => {
-		query.refetch();
-	};
-
-	return {
-		repliesToComment: query.data,
-		refetchRepliesToComment,
-		...query,
-	};
-};
+}

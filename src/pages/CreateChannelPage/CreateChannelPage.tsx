@@ -1,5 +1,8 @@
+import { ProtectedPage } from '@/features/auth/ProtectedPage';
 import { CreateChannelForm } from '@/features/channel/createChannel';
 
-export const CreateChannelPage = () => {
-	return <CreateChannelForm />;
-};
+export const CreateChannelPage = () => (
+	<ProtectedPage needsChannel={false}>
+		<CreateChannelForm />
+	</ProtectedPage>
+);

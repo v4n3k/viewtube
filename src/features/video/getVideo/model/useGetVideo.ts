@@ -1,74 +1,38 @@
-import {
-	GetRecommendedVideosResponse,
-	getVideoById,
-} from '@/entities/video/api';
-import { useChannelId } from '@/shared/lib';
-import { InfiniteData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
-import { RECOMMENDED_VIDEOS_KEY } from '../../getRecommendedVideos/model/queryKey';
+'use client';
 
-type RecommendedVideosCache = InfiniteData<
-	GetRecommendedVideosResponse,
-	number
->;
+import { useSession } from '@/entities/session';
+import { getVideoById } from '@/entities/video/api';
+import { HttpError, keys } from '@/shared/api';
+import { useQuery } from '@tanstack/react-query';
 
-export const useGetVideo = () => {
-	const queryClient = useQueryClient();
-	const channelId = useChannelId();
-	const params = useParams<{ videoId: string }>();
-	const videoId = params?.videoId ? Number(params.videoId) : undefined;
+export function useGetVideo(videoId: number) {
+	const viewer = useSession();
 
-	const initialVideo = (() => {
-		if (!videoId || !channelId) return undefined;
-
-		const recommendedData = queryClient.getQueryData<RecommendedVideosCache>(
-			RECOMMENDED_VIDEOS_KEY,
-		);
-
-		if (!recommendedData || !recommendedData.pages) return undefined;
-
-		for (const page of recommendedData.pages) {
-			const foundVideo = page.recommendedVideos.find(
-				video => video.id === videoId,
-			);
-
-			if (foundVideo) {
-				return {
-					...foundVideo,
-					createdAt: new Date(foundVideo.createdAt),
-					channel: {
-						id: foundVideo.channelId,
-						name: foundVideo.channelName,
-						avatarUrl: foundVideo.channelAvatar,
-						description: '',
-						bannerUrl: '',
-						subscribersCount: 0,
-						videosCount: 0,
-						author: {
-							id: foundVideo.channelId,
-							name: foundVideo.channelName,
-							avatarUrl: foundVideo.channelAvatar,
-						},
-						isSubscribed: false,
-						createdAt: new Date(),
-					},
-				};
-			}
-		}
-		return undefined;
-	})();
+	const valid = Number.isSafeInteger(videoId) && videoId > 0;
 
 	const query = useQuery({
-		queryKey: ['video', channelId, videoId],
-		placeholderData: initialVideo,
-		queryFn: () => getVideoById({ channelId, videoId: Number(videoId) }),
-		select: data => ({
-			...data,
-			createdAt: new Date(data.createdAt),
-		}),
-		staleTime: 1000 * 60 * 5,
-		enabled: !!videoId && !!channelId,
+		queryKey: keys.video(videoId, viewer.channelId),
+		queryFn: ({ signal }) => getVideoById(videoId, signal),
+		select: data => ({ ...data, createdAt: new Date(data.createdAt) }),
+		enabled: valid && viewer.session !== undefined,
 	});
 
-	return { video: query.data, ...query };
-};
+	const sessionFailed = viewer.isError && viewer.session === undefined;
+
+	return {
+		data:
+			query.error instanceof HttpError &&
+			[401, 403, 404].includes(query.error.status)
+				? undefined
+				: query.data,
+		channelId: viewer.channelId,
+		isLoading: valid && (viewer.isPending || query.isLoading),
+		isError: sessionFailed || query.isError,
+		error: query.error,
+		refetch: sessionFailed ? viewer.refetch : query.refetch,
+		renewSource: async () => {
+			const result = await query.refetch();
+			return result.isSuccess ? result.data.videoUrl : undefined;
+		},
+	};
+}

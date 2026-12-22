@@ -21,7 +21,9 @@
 	width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	transition: opacity 200ms ease-in-out, width 200ms ease-in-out;
+	transition:
+		opacity 200ms ease-in-out,
+		width 200ms ease-in-out;
 }
 
 .linkText.expanded {

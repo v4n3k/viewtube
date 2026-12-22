@@ -32,7 +32,7 @@ export const TextField = ({
 				className={clsx(
 					styles.input,
 					{ [styles.error]: errorMessage },
-					className
+					className,
 				)}
 				ref={ref}
 				id={id}

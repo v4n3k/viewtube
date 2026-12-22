@@ -16,3 +16,13 @@
 	border: 1px solid var(--color-border);
 	border-radius: 0 var(--border-radius-xl) var(--border-radius-xl) 0;
 }
+
+@media (max-width: 900px) {
+	.searchBox {
+		max-width: none;
+		order: 10;
+	}
+	.button {
+		height: auto;
+	}
+}

@@ -4,14 +4,15 @@ import clsx from 'clsx';
 import { ComponentProps, useId } from 'react';
 import styles from './Toggle.module.css';
 
-interface ToggleProps
-	extends Omit<ComponentProps<'input'>, 'onChange' | 'size'> {
+interface ToggleProps extends Omit<
+	ComponentProps<'input'>,
+	'onChange' | 'size'
+> {
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	size?: 'sm' | 'md' | 'lg';
 	label?: string;
 	disabled?: boolean;
-	stopPropagation?: boolean;
 }
 
 export const Toggle = ({
@@ -20,7 +21,7 @@ export const Toggle = ({
 	size = 'md',
 	label,
 	disabled = false,
-	stopPropagation = false,
+
 	className,
 	...props
 }: ToggleProps) => {
@@ -30,18 +31,8 @@ export const Toggle = ({
 		onChange(e.target.checked);
 	};
 
-	const handleLabelClick = (e: React.MouseEvent<HTMLLabelElement>) => {
-		if (stopPropagation) {
-			e.stopPropagation();
-		}
-	};
-
 	return (
-		<label
-			htmlFor={id}
-			className={clsx(styles.toggleContainer, className)}
-			onClick={handleLabelClick}
-		>
+		<label htmlFor={id} className={clsx(styles.toggleContainer, className)}>
 			<input
 				id={id}
 				type='checkbox'
@@ -56,7 +47,7 @@ export const Toggle = ({
 					styles.toggleSlider,
 					styles[size],
 					{ [styles.disabled]: disabled },
-					{ [styles.checked]: checked }
+					{ [styles.checked]: checked },
 				)}
 			>
 				<span className={styles.toggleThumb} />

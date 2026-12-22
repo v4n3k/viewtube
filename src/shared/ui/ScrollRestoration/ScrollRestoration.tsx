@@ -1,45 +1,68 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { ReactNode, useEffect, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
-interface ScrollRestorationProps {
-	className?: string;
-	children: ReactNode;
-	storageKey?: string;
-}
-
-export const ScrollRestoration = ({
+export function ScrollRestoration({
 	className,
 	children,
-	storageKey,
-}: ScrollRestorationProps) => {
+}: {
+	className?: string;
+	children: ReactNode;
+}) {
 	const containerRef = useRef<HTMLDivElement>(null);
-	const pathname = usePathname();
+	const returning = useRef(false);
+	const key = usePathname() + '?' + useSearchParams()?.toString();
+	const positions = useRef(new Map<string, number>());
 
-	const key = storageKey || `scroll-${pathname}`;
-
-	useEffect(() => {
+	useLayoutEffect(() => {
+		function markHistory() {
+			returning.current = true;
+		}
+		window.addEventListener('popstate', markHistory);
+		return () => window.removeEventListener('popstate', markHistory);
+	}, []);
+	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (!container) return;
-
-		const savedScroll = sessionStorage.getItem(key);
-		if (savedScroll) {
-			container.scrollTop = Number(savedScroll);
+		const saved = positions.current;
+		const target = returning.current ? (saved.get(key) ?? 0) : 0;
+		returning.current = false;
+		let position = target;
+		let restoring = target > 0;
+		const observer = new ResizeObserver(restore);
+		function restore() {
+			if (!container) return;
+			container.scrollTop = target;
+			if (container.scrollTop >= target) {
+				restoring = false;
+				observer.disconnect();
+			}
 		}
-
-		const handleScroll = () => {
-			sessionStorage.setItem(key, container.scrollTop.toString());
+		function stop() {
+			restoring = false;
+			observer.disconnect();
+		}
+		const remember = () => {
+			if (!restoring) position = container.scrollTop;
 		};
-
-		container.addEventListener('scroll', handleScroll);
-
-		return () => container.removeEventListener('scroll', handleScroll);
+		if (target && container.firstElementChild)
+			observer.observe(container.firstElementChild);
+		restore();
+		container.addEventListener('scroll', remember, { passive: true });
+		container.addEventListener('wheel', stop, { passive: true });
+		container.addEventListener('touchstart', stop, { passive: true });
+		return () => {
+			saved.set(key, position);
+			observer.disconnect();
+			container.removeEventListener('scroll', remember);
+			container.removeEventListener('wheel', stop);
+			container.removeEventListener('touchstart', stop);
+		};
 	}, [key]);
-
 	return (
-		<div className={className} ref={containerRef}>
+		<div ref={containerRef} className={className}>
 			{children}
 		</div>
 	);
-};
+}

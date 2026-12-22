@@ -1,7 +1,11 @@
 import { ChannelPage } from '@/pages/ChannelPage';
 
-const Channel = () => {
-	return <ChannelPage />;
-};
+export default async function Page({
+	params,
+}: {
+	params: Promise<{ channelId: string }>;
+}) {
+	const channelId = Number((await params).channelId);
 
-export default Channel;
+	return <ChannelPage channelId={channelId} />;
+}

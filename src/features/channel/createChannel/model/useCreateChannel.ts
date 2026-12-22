@@ -1,26 +1,26 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { useSession } from '@/entities/session';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { createChannel as createChannelApi } from '@/entities/channel/api';
-import { setChannelIdInStorage } from '@/shared/lib/useChannelId';
-import { useUserId } from '@/shared/lib/useUserId';
-import { useMutation } from '@tanstack/react-query';
+import { keys } from '@/shared/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
 export const useCreateChannel = () => {
 	const router = useRouter();
-	const userId = useUserId();
+	const client = useQueryClient();
+	const { userId } = useSession();
 
 	const mutation = useMutation({
-		mutationFn: (channel: FormData) => {
-			channel.append('userId', String(userId));
+		mutationFn: createChannelApi,
 
-			return createChannelApi(channel);
-		},
-
-		onSuccess: data => {
-			setChannelIdInStorage(data.id);
+		onSuccess: async data => {
+			await Promise.all([
+				client.invalidateQueries({ queryKey: keys.session }),
+				client.invalidateQueries({ queryKey: keys.myChannels(userId) }),
+			]);
 			router.push(PATH_GENERATORS.channel(data.id));
 
 			toast.success('Channel created successfully');
@@ -29,6 +29,6 @@ export const useCreateChannel = () => {
 
 	return {
 		createChannel: mutation.mutate,
-		...mutation,
+		isPending: mutation.isPending,
 	};
 };

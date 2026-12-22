@@ -1,7 +1,11 @@
 export type {
 	Video,
+	VideoCardDTO,
+	VideoDetailsDTO,
+	MyVideoDTO,
 	VideoAction,
-	VideoActionHandler,
 	VideoActionParams,
-	VideoWithoutChannel,
+	VideoActionHandler,
+	Visibility,
+	VisibilityHandler,
 } from './types';

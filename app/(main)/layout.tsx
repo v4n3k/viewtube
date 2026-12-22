@@ -1,33 +1,20 @@
-'use client';
+import { getServerSession } from '@/entities/session/server';
+import { keys } from '@/shared/api';
+import { getQueryClient } from '@/shared/lib';
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import MainShell from './MainShell';
 
-import { ScrollRestoration } from '@/shared/ui/ScrollRestoration';
-import { Header } from '@/widgets/Header';
-import { Sidebar } from '@/widgets/Sidebar';
-import { usePathname } from 'next/navigation';
-import styles from './layout.module.css';
-
-const HomeLayout = ({ children }: Readonly<{ children: React.ReactNode }>) => {
-	const pathname = usePathname();
-
-	const isLeafPage = /\/\d+($|\/)/.test(String(pathname));
-
-	const scrollableContent = isLeafPage ? (
-		<main className={styles.mainScroll}>{children}</main>
-	) : (
-		<ScrollRestoration className={styles.mainScroll}>
-			<main className={styles.main}>{children}</main>
-		</ScrollRestoration>
-	);
-
+export default async function MainLayout({
+	children,
+}: {
+	children: React.ReactNode;
+}) {
+	const client = getQueryClient();
+	const session = await getServerSession();
+	if (session !== undefined) client.setQueryData(keys.session, session);
 	return (
-		<div className={styles.layout}>
-			<Header />
-			<div className={styles.container}>
-				<Sidebar />
-				{scrollableContent}
-			</div>
-		</div>
+		<HydrationBoundary state={dehydrate(client)}>
+			<MainShell>{children}</MainShell>
+		</HydrationBoundary>
 	);
-};
-
-export default HomeLayout;
+}

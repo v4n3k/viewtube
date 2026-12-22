@@ -2,15 +2,21 @@ import { z } from 'zod';
 
 export const signUpSchema = z
 	.object({
-		login: z.string().min(1, 'Login is required'),
+		login: z.string().trim().min(1, 'Login is required').max(255),
 		email: z.preprocess(
 			val => (val === '' ? undefined : val),
-			z.email('Invalid email address').optional()
+			z.email('Invalid email address').optional(),
 		),
-		password: z.string().min(6, 'Password must be at least 6 characters'),
+		password: z
+			.string()
+			.min(6, 'Password must be at least 6 characters')
+			.refine(
+				value => new TextEncoder().encode(value).length <= 72,
+				'Password must be at most 72 bytes',
+			),
 		passwordConfirmation: z
 			.string()
-			.min(0, 'Password confirmation is required'),
+			.min(1, 'Password confirmation is required'),
 	})
 	.refine(data => data.password === data.passwordConfirmation, {
 		message: 'Passwords do not match',

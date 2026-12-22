@@ -1,8 +1,9 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import type { VisibilityHandler } from '@/entities/video/model';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useDeleteVideo } from '@/features/video/deleteVideo';
-import { MyVideosList } from '@/features/video/GetMyVideos';
+import { MyVideosList } from '@/features/video/myVideos';
 import { useToggleVisibility } from '@/features/video/toggleVisibility';
 import { ConfirmModal } from '@/shared/ui';
 import { useRouter } from 'next/navigation';
@@ -13,20 +14,20 @@ export const MyVideosManager = () => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [videoIdToDelete, setVideoIdToDelete] = useState<number | null>(null);
 
-	const { toggleVisibility } = useToggleVisibility();
+	const { toggleVisibility, isPending } = useToggleVisibility();
 	const { deleteVideo } = useDeleteVideo();
 
-	const handleEditClick = (channelId: number) => {
-		router.push(PATH_GENERATORS.editChannel(channelId));
+	const handleEditClick = (videoId: number) => {
+		router.push(PATH_GENERATORS.editVideo(videoId));
 	};
 
-	const handleVisibilityClick = (videoId: number) => {
-		toggleVisibility(videoId);
+	const handleVisibilityClick: VisibilityHandler = (videoId, visibility) => {
+		toggleVisibility({ videoId, visibility });
 	};
 
-	const handleDeleteClick = (channelId: number) => {
+	const handleDeleteClick = (videoId: number) => {
 		setIsModalOpen(true);
-		setVideoIdToDelete(channelId);
+		setVideoIdToDelete(videoId);
 	};
 
 	const handleConfirmDelete = () => {
@@ -46,6 +47,7 @@ export const MyVideosManager = () => {
 		<>
 			<MyVideosList
 				onEdit={handleEditClick}
+				isUpdating={isPending}
 				onToggleVisibility={handleVisibilityClick}
 				onDelete={handleDeleteClick}
 			/>

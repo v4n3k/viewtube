@@ -5,10 +5,24 @@
 	width: 64px;
 	min-width: 64px;
 	height: 100%;
-	overflow: hidden;
+	overflow-y: auto;
 	/* transition: width 0.25s ease-in-out; */
 }
 
 .sidebar.expanded {
 	width: 200px;
+}
+
+@media (max-width: 760px) {
+	.sidebar {
+		display: none;
+	}
+	.sidebar.expanded {
+		display: flex;
+		position: absolute;
+		inset: 0 auto 0 0;
+		background: var(--color-background);
+		z-index: 10;
+		box-shadow: var(--shadow-elevated);
+	}
 }

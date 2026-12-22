@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useRef } from 'react';
 import styles from './FileUpload.module.css';
 
 interface FileUploadProps {
@@ -10,7 +10,7 @@ interface FileUploadProps {
 	accept: string;
 	disabled?: boolean;
 	initialFile?: File | null;
-	initialPreviewUrl?: string | null;
+
 	placeholder?: string;
 	supportText?: string;
 	showPreviewImage?: boolean;
@@ -25,7 +25,7 @@ export const FileUpload = ({
 	accept,
 	disabled = false,
 	initialFile = null,
-	initialPreviewUrl = null,
+
 	placeholder = 'Upload file',
 	supportText = 'Supported formats',
 	showPreviewImage = false,
@@ -33,23 +33,21 @@ export const FileUpload = ({
 	roundedFull = false,
 	aspectRatio = 'default',
 }: FileUploadProps) => {
-	const [selectedFile, setSelectedFile] = useState<File | null>(initialFile);
-	const [previewUrl, setPreviewUrl] = useState<string | null>(
-		initialPreviewUrl
-	);
-	const fileInputRef = useRef<HTMLInputElement>(null);
+	const selectedFile = initialFile;
+
+	const previewRef = useRef<HTMLImageElement>(null);
 
 	useEffect(() => {
-		setSelectedFile(initialFile);
-	}, [initialFile]);
-
-	useEffect(() => {
-		if (initialPreviewUrl) {
-			setPreviewUrl(initialPreviewUrl);
-		} else if (!initialFile) {
-			setPreviewUrl(null);
+		const img = previewRef.current;
+		if (!img || !selectedFile) {
+			return;
 		}
-	}, [initialPreviewUrl, initialFile]);
+
+		const url = URL.createObjectURL(selectedFile);
+		img.src = url;
+
+		return () => URL.revokeObjectURL(url);
+	}, [selectedFile, showPreviewImage]);
 
 	const formatFileSize = (bytes: number): string => {
 		if (bytes === 0) return '0 Bytes';
@@ -62,48 +60,18 @@ export const FileUpload = ({
 	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0] || null;
 
-		if (file) {
-			setSelectedFile(file);
-			onFileSelect(file);
-
-			if (file.type.startsWith('image/')) {
-				const objectUrl = URL.createObjectURL(file);
-				setPreviewUrl(objectUrl);
-			} else {
-				setPreviewUrl(null);
-			}
-		} else {
-			setSelectedFile(null);
-			setPreviewUrl(null);
-			onFileSelect(null);
-		}
+		if (file) onFileSelect(file);
+		e.target.value = '';
 	};
-
 	const handleRemove = () => {
-		if (previewUrl) {
-			URL.revokeObjectURL(previewUrl);
-		}
-		setSelectedFile(null);
-		setPreviewUrl(null);
-		onFileSelect(null);
-		if (fileInputRef.current) {
-			fileInputRef.current.value = '';
-		}
+		if (!disabled) onFileSelect(null);
 	};
-
-	const handleClick = () => {
-		if (!disabled && fileInputRef.current) {
-			fileInputRef.current.click();
-		}
-	};
-
-	const isImage =
-		(selectedFile && selectedFile.type.startsWith('image/')) || previewUrl;
+	const isImage = selectedFile && selectedFile.type.startsWith('image/');
 
 	return (
 		<div className={clsx(styles.container, className)}>
 			<input
-				ref={fileInputRef}
+				aria-label={placeholder}
 				type='file'
 				accept={accept}
 				onChange={handleFileChange}
@@ -118,7 +86,6 @@ export const FileUpload = ({
 					[styles.disabled]: disabled,
 					[styles.error]: errorMessage,
 				})}
-				onClick={handleClick}
 			>
 				{isImage && showPreviewImage ? (
 					<div
@@ -126,23 +93,13 @@ export const FileUpload = ({
 							[styles.roundedFull]: roundedFull,
 						})}
 					>
+						{/* Object URLs are scoped to this file input and revoked on cleanup. */}
+						{/* eslint-disable-next-line @next/next/no-img-element */}
 						<img
-							src={previewUrl || ''}
+							ref={previewRef}
 							alt='Preview'
 							className={styles.previewImage}
 						/>
-						{!roundedFull && (
-							<button
-								type='button'
-								className={styles.removeButton}
-								onClick={e => {
-									e.stopPropagation();
-									handleRemove();
-								}}
-							>
-								×
-							</button>
-						)}
 					</div>
 				) : selectedFile ? (
 					<div className={styles.fileInfo}>
@@ -150,17 +107,6 @@ export const FileUpload = ({
 						<p className={styles.fileSize}>
 							{formatFileSize(selectedFile.size)}
 						</p>
-
-						<button
-							type='button'
-							className={styles.removeButton}
-							onClick={e => {
-								e.stopPropagation();
-								handleRemove();
-							}}
-						>
-							×
-						</button>
 					</div>
 				) : (
 					<div className={styles.placeholder}>
@@ -170,8 +116,21 @@ export const FileUpload = ({
 				)}
 			</div>
 
+			{selectedFile && !roundedFull && (
+				<button
+					type='button'
+					className={styles.removeButton}
+					disabled={disabled}
+					aria-label={'Remove ' + selectedFile.name}
+					onClick={handleRemove}
+				>
+					×
+				</button>
+			)}
 			{errorMessage && (
-				<div className={styles.errorMessage}>{errorMessage}</div>
+				<div role='alert' className={styles.errorMessage}>
+					{errorMessage}
+				</div>
 			)}
 		</div>
 	);

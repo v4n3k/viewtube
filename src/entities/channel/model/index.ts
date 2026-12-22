@@ -1,1 +1,6 @@
-export type { Channel, Subscription } from './types';
+export type {
+	Channel,
+	ChannelDTO,
+	ChannelDetailsDTO,
+	Subscription,
+} from './types';

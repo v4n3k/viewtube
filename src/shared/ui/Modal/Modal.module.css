@@ -35,8 +35,8 @@
 	transform: translateY(-20px);
 
 	opacity: 0;
-	transition: transform var(--transition-speed-normal)
-			var(--transition-easing-default),
+	transition:
+		transform var(--transition-speed-normal) var(--transition-easing-default),
 		opacity var(--transition-speed-normal) var(--transition-easing-default);
 }
 
@@ -102,7 +102,8 @@
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	transition: background-color var(--transition-speed-fast)
+	transition:
+		background-color var(--transition-speed-fast)
 			var(--transition-easing-default),
 		color var(--transition-speed-fast) var(--transition-easing-default);
 }

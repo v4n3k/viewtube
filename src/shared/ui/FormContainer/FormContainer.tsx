@@ -24,6 +24,7 @@ interface FormContainerProps<T> {
 	fields: FormFieldConfig<T>[];
 	onSubmit: (form: T) => void;
 	actions: ReactNode;
+	isPending: boolean;
 	schema: ZodType<T>;
 }
 
@@ -34,6 +35,7 @@ export const FormContainer = <T extends object>({
 	fields,
 	onSubmit,
 	actions,
+	isPending,
 	className,
 }: FormContainerProps<T>) => {
 	const [userForm, setUserForm] = useState<
@@ -48,7 +50,7 @@ export const FormContainer = <T extends object>({
 		...userForm,
 	} as T;
 
-	const validateForm = (data: T): boolean => {
+	const validateForm = (data: T): T | null => {
 		const result = schema.safeParse(data);
 
 		if (!result.success) {
@@ -66,11 +68,11 @@ export const FormContainer = <T extends object>({
 			});
 			setFieldErrors(newFieldErrors);
 			setGeneralError(newGeneralError);
-			return false;
+			return null;
 		} else {
 			setFieldErrors({});
 			setGeneralError(null);
-			return true;
+			return result.data;
 		}
 	};
 
@@ -88,13 +90,14 @@ export const FormContainer = <T extends object>({
 
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
+		if (isPending) return;
 		setIsFormSubmitted(true);
 
-		const isValid = validateForm(form);
+		const validated = validateForm(form);
 
-		if (!isValid) return;
+		if (!validated) return;
 
-		onSubmit(form);
+		onSubmit(validated);
 	};
 
 	return (
@@ -103,6 +106,7 @@ export const FormContainer = <T extends object>({
 			<form className={styles.form} onSubmit={handleSubmit}>
 				{fields.map(field => (
 					<TextField
+						disabled={isPending}
 						key={String(field.key)}
 						label={field.label}
 						value={String(form[field.key]) || ''}

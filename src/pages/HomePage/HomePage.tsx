@@ -1,5 +1,5 @@
-import { RecommendedVideosList } from '@/features/video/getRecommendedVideos';
-import { prefetchRecommendedVideos } from '@/features/video/getRecommendedVideos/model';
+import { VideoFeed } from '@/features/video/VideoFeed';
+import { recommendations } from '@/entities/video/api/queries';
 import { getQueryClient } from '@/shared/lib';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import styles from './HomePage.module.css';
@@ -7,12 +7,12 @@ import styles from './HomePage.module.css';
 export const HomePage = async () => {
 	const queryClient = getQueryClient();
 
-	await prefetchRecommendedVideos(queryClient);
+	await queryClient.prefetchInfiniteQuery(recommendations());
 
 	return (
 		<div className={styles.homePage}>
 			<HydrationBoundary state={dehydrate(queryClient)}>
-				<RecommendedVideosList />
+				<VideoFeed type='recommended' title='Recommended' />
 			</HydrationBoundary>
 		</div>
 	);

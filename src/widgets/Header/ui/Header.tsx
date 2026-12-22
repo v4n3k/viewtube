@@ -1,13 +1,10 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
-import { useCheckAuth } from '@/features/auth/checkAuth';
+import { useSession } from '@/entities/session';
+import { useSignOut } from '@/features/auth/signOut/useSignOut';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useGetChannel } from '@/features/channel/getChannel';
-import {
-	useChannelId,
-	useSidebarStore,
-	withViewTransition,
-} from '@/shared/lib';
+import { useSidebarStore, withViewTransition } from '@/shared/lib';
 import { Avatar, Button, Link, Show } from '@/shared/ui';
 import { useRouter } from 'next/navigation';
 import { GoPlus } from 'react-icons/go';
@@ -19,16 +16,17 @@ import styles from './Header.module.css';
 import { SearchBox } from './SearchBox';
 
 export const Header = () => {
+	const signOut = useSignOut();
 	const router = useRouter();
-	const channelId = useChannelId();
+	const viewer = useSession();
+	const { channelId, isAuth, isPending, isError } = viewer;
 
 	const isSidebarExpanded = useSidebarStore(state => state.isSidebarExpanded);
 	const toggleSidebar = useSidebarStore(state => state.toggleSidebar);
 
 	const handleToggleSidebar = () => withViewTransition(toggleSidebar);
 
-	const { channel } = useGetChannel(channelId);
-	const { isAuth } = useCheckAuth();
+	const { data: channel } = useGetChannel(channelId, viewer);
 
 	const handleUploadVideoClick = () => {
 		router.push(PATH_GENERATORS.upload());
@@ -36,10 +34,6 @@ export const Header = () => {
 
 	const handleCreateChannelClick = () => {
 		router.push(PATH_GENERATORS.createChannel());
-	};
-
-	const handleAvatarClick = () => {
-		router.push(PATH_GENERATORS.channel(channelId));
 	};
 
 	const handleSignInClick = () => {
@@ -50,6 +44,8 @@ export const Header = () => {
 		<header className={styles.header}>
 			<div className={styles.left}>
 				<Button
+					aria-label='Toggle sidebar'
+					aria-expanded={isSidebarExpanded}
 					className={styles.toggleSidebarButton}
 					background='transparent'
 					onClick={handleToggleSidebar}
@@ -67,28 +63,42 @@ export const Header = () => {
 
 			<SearchBox />
 
-			<Show when={channelId}>
+			{channelId && (
 				<div className={styles.right}>
 					<Button onClick={handleUploadVideoClick}>
 						<GoPlus size={28} />
 						Upload video
 					</Button>
-					<Avatar
-						className={styles.avatar}
-						src={channel?.avatarUrl || ''}
-						size='lg'
-						onClick={handleAvatarClick}
-					/>
+					<Link
+						aria-label='Your channel'
+						href={PATH_GENERATORS.channel(channelId)}
+						hoverEffect='text'
+					>
+						<Avatar
+							className={styles.avatar}
+							src={channel?.avatarUrl || ''}
+							size='lg'
+						/>
+					</Link>
 				</div>
-			</Show>
+			)}
 			<Show when={!channelId && isAuth}>
 				<Button onClick={handleCreateChannelClick}>
 					<GoPlus size={28} />
 					Create channel
 				</Button>
 			</Show>
-			<Show when={!isAuth}>
+			<Show when={!isPending && !isError && !isAuth}>
 				<Button onClick={handleSignInClick}>Sign in</Button>
+			</Show>
+			<Show when={isAuth}>
+				<Button
+					onClick={() => signOut.mutate()}
+					isLoading={signOut.isPending}
+					background='transparent'
+				>
+					Sign out
+				</Button>
 			</Show>
 		</header>
 	);

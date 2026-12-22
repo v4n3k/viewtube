@@ -1,23 +1,24 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
-import { useMutation } from '@tanstack/react-query';
+import { errors } from '@/shared/lib/errors';
+import { PATH_GENERATORS } from '@/shared/config/routes';
+import { keys } from '@/shared/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { signIn as signInApi } from '../api';
-import { SignInCredentials } from './types';
 
 export const useSignIn = () => {
+	const client = useQueryClient();
 	const router = useRouter();
 
-	const mutation = useMutation({
-		mutationFn: (credentials: SignInCredentials) => signInApi(credentials),
+	return useMutation({
+		mutationFn: signInApi,
+		meta: { skipSessionRefresh: true },
 
 		onSuccess: data => {
-			const { userId, channelId } = data;
-
-			localStorage.setItem('userId', userId);
-			localStorage.setItem('channelId', channelId);
+			client.clear();
+			client.setQueryData(keys.session, data);
 
 			router.replace(PATH_GENERATORS.home());
 
@@ -25,12 +26,7 @@ export const useSignIn = () => {
 		},
 
 		onError: () => {
-			toast.error('Error signing in');
+			toast.error(errors.signIn);
 		},
 	});
-
-	return {
-		signIn: mutation.mutate,
-		...mutation,
-	};
 };

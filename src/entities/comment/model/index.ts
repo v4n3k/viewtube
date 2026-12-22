@@ -1,4 +1,3 @@
-export { useCommentStore } from './store';
 export type {
 	Comment,
 	CreateCommentParams,

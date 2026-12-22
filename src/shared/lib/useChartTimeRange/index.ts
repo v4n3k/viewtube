@@ -1,1 +1,1 @@
-export { useChartTimeRange } from './useChartTimeRange';
+export { useChartTimeRange, type TimeRange } from './useChartTimeRange';

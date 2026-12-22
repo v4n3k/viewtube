@@ -31,6 +31,7 @@ export const SidebarLink = ({
 					[styles.expanded]: isSidebarExpanded,
 				})}
 				href={href}
+				aria-label={typeof children === 'string' ? children : undefined}
 				active={href === pathname}
 			>
 				<Show when={iconPosition === 'left' && Icon}>

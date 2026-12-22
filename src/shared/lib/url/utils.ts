@@ -1,6 +1,6 @@
 export const generatePath = (
 	template: string,
-	params: Record<string, string | number>
+	params: Record<string, string | number>,
 ): string => {
 	let path = template;
 
@@ -13,7 +13,7 @@ export const generatePath = (
 
 export const addQueryParams = (
 	baseUrl: string,
-	params: Record<string, string | number | boolean | undefined | null>
+	params: Record<string, string | number | boolean | undefined | null>,
 ): string => {
 	const searchParams = new URLSearchParams();
 

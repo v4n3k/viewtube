@@ -1,8 +1,9 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { useSession } from '@/entities/session';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { ThemeToggle } from '@/features/theme/toggleTheme';
-import { useChannelId, useSidebarStore } from '@/shared/lib';
+import { useSidebarStore } from '@/shared/lib';
 import { Show } from '@/shared/ui';
 import {
 	ArrowRightIcon,
@@ -14,13 +15,27 @@ import {
 	SubscriptionsIcon,
 	WatchLaterIcon,
 } from '@/shared/ui/icons';
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 import { SidebarLink } from '../ui/SidebarLink/SidebarLink';
 import { SidebarSection } from '../ui/SidebarSection/SidebarSection';
 import styles from './Sidebar.module.css';
 
 export const Sidebar = () => {
-	const channelId = useChannelId();
+	const pathname = usePathname();
+	const setExpanded = useSidebarStore(state => state.setExpanded);
+	useEffect(() => {
+		const mobile = window.matchMedia('(max-width:760px)');
+		function sync() {
+			setExpanded(!mobile.matches);
+		}
+		if (mobile.matches) setExpanded(false);
+		mobile.addEventListener('change', sync);
+		return () => mobile.removeEventListener('change', sync);
+	}, [pathname, setExpanded]);
+	const { channelId, session } = useSession();
+
 	const isSidebarExpanded = useSidebarStore(state => state.isSidebarExpanded);
 
 	return (
@@ -43,7 +58,13 @@ export const Sidebar = () => {
 
 			<SidebarSection withoutDivider={!isSidebarExpanded}>
 				<SidebarLink
-					href={PATH_GENERATORS.channel(channelId)}
+					href={
+						channelId
+							? PATH_GENERATORS.channel(channelId)
+							: session
+								? PATH_GENERATORS.createChannel()
+								: PATH_GENERATORS.signIn()
+					}
 					Icon={ArrowRightIcon}
 					iconPosition='right'
 				>

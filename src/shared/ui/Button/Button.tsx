@@ -31,7 +31,7 @@ export const Button = ({
 				styles[size],
 				{ [styles.disabled]: disabled || isLoading },
 				{ [styles.fullWidth]: fullWidth },
-				className
+				className,
 			)}
 			disabled={disabled || isLoading}
 			{...props}

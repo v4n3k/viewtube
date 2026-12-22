@@ -1,8 +1,15 @@
 'use client';
 
+import { errors } from '@/shared/lib/errors';
 import clsx from 'clsx';
 import 'plyr/dist/plyr.css';
-import { useEffect, useRef } from 'react';
+import {
+	useLayoutEffect,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from 'react';
 import styles from './VideoPlayer.module.css';
 
 interface VideoPlayerProps {
@@ -13,9 +20,12 @@ interface VideoPlayerProps {
 	loop?: boolean;
 	muted?: boolean;
 	onWatch?: () => void;
+	renewSource: () => Promise<string | undefined>;
 }
 
-export const VideoPlayer = ({
+// Mounted with the video ID as key. Renewing a signed URL after a mutation
+// must not restart playback of the same video.
+export function VideoPlayer({
 	src,
 	previewUrl,
 	className,
@@ -23,97 +33,110 @@ export const VideoPlayer = ({
 	loop = false,
 	muted = false,
 	onWatch,
-}: VideoPlayerProps) => {
+	renewSource,
+}: VideoPlayerProps) {
 	const videoRef = useRef<HTMLVideoElement>(null);
-	const plyrInstance = useRef<Plyr | null>(null);
-	const hasWatched = useRef(false);
-	const isInitialized = useRef(false);
-
-	useEffect(() => {
-		let plyr: Plyr | null = null;
-		let isMounted = true;
-
-		const initializePlyr = async () => {
-			if (!videoRef.current || isInitialized.current) return;
-
-			const PlyrClass = (await import('plyr')).default;
-
-			if (!isMounted || !videoRef.current) return;
-
-			plyr = new PlyrClass(videoRef.current, {
-				controls: [
-					'play-large',
-					'play',
-					'progress',
-					'current-time',
-					'duration',
-					'mute',
-					'volume',
-					'pip',
-					'fullscreen',
-					'settings',
-				],
-				autoplay,
-				loop: { active: loop },
-				muted,
-			});
-
-			plyrInstance.current = plyr;
-			isInitialized.current = true;
-
-			const video = videoRef.current;
-
-			const handleTimeUpdate = () => {
-				if (hasWatched.current || !video || !onWatch) return;
-
-				const { currentTime, duration } = video;
-
-				if (!duration || duration === Infinity) return;
-
-				const fiveSecondsWatched = currentTime >= 5;
-				const twentyPercentWatched = currentTime >= duration * 0.2;
-
-				if (fiveSecondsWatched || twentyPercentWatched) {
-					hasWatched.current = true;
-					onWatch();
-				}
-			};
-
-			video.addEventListener('timeupdate', handleTimeUpdate);
-
-			return () => {
-				if (isMounted) {
-					video.removeEventListener('timeupdate', handleTimeUpdate);
-				}
-			};
-		};
-
-		initializePlyr();
-
-		return () => {
-			isMounted = false;
-			if (plyrInstance.current) {
-				plyrInstance.current.destroy();
-				plyrInstance.current = null;
-				isInitialized.current = false;
-			}
-		};
+	const [source, setSource] = useState(src);
+	const [failed, setFailed] = useState(false);
+	const failedSource = useRef<string | null>(null);
+	const playing = useRef(false);
+	const resume = useRef<{ time: number; play: boolean } | null>(null);
+	const recover = useEffectEvent(async (video: HTMLVideoElement) => {
+		if (!video.error || videoRef.current !== video) return;
+		const url = video.currentSrc || video.src;
+		if (failedSource.current === url) return;
+		if (failedSource.current !== null) {
+			setFailed(true);
+			return;
+		}
+		failedSource.current = url;
+		const position = { time: video.currentTime, play: playing.current };
+		const fresh = await renewSource().catch(() => undefined);
+		if (videoRef.current !== video) return;
+		if (!fresh || fresh === source) {
+			setFailed(true);
+			return;
+		}
+		resume.current = position;
+		setSource(fresh);
+	});
+	// Plyr moves the element during setup. Catch errors even while it is detached.
+	useLayoutEffect(() => {
+		const video = videoRef.current;
+		if (!video) return;
+		const onError = () => void recover(video);
+		video.addEventListener('error', onError);
+		if (video.error) onError();
+		return () => video.removeEventListener('error', onError);
 	}, []);
 
-	useEffect(() => {
-		if (plyrInstance.current && src) {
-			plyrInstance.current.source = {
-				type: 'video',
-				sources: [{ src, type: 'video/mp4' }],
-			};
-		}
-	}, [src]);
+	function restorePosition(video: HTMLVideoElement) {
+		const position = resume.current;
+		if (!position) return;
+		resume.current = null;
+		video.currentTime = position.time;
+		if (position.play)
+			void video.play().catch(() => {
+				video.controls = true;
+			});
+	}
+
+	const reportWatch = useEffectEvent(() => onWatch?.());
 
 	useEffect(() => {
-		if (videoRef.current && previewUrl) {
-			videoRef.current.poster = previewUrl;
+		const video = videoRef.current;
+		if (!video) return;
+		let disposed = false;
+		let player: Plyr | undefined;
+		let watched = false;
+		function handleTimeUpdate() {
+			if (
+				!video ||
+				watched ||
+				!Number.isFinite(video.duration) ||
+				!video.duration
+			)
+				return;
+			let elapsed = 0;
+			for (let i = 0; i < video.played.length; i++)
+				elapsed += video.played.end(i) - video.played.start(i);
+			if (elapsed >= Math.min(5, video.duration * 0.2)) {
+				watched = true;
+				reportWatch();
+			}
 		}
-	}, [previewUrl]);
+		video.addEventListener('timeupdate', handleTimeUpdate);
+		import('plyr')
+			.then(({ default: Plyr }) => {
+				if (disposed) return;
+				player = new Plyr(video, {
+					autoplay,
+					loop: { active: loop },
+					muted,
+					controls: [
+						'play-large',
+						'play',
+						'progress',
+						'current-time',
+						'duration',
+						'mute',
+						'volume',
+						'pip',
+						'fullscreen',
+						'settings',
+					],
+				});
+				if (video.error) void recover(video);
+			})
+			.catch(() => {
+				video.controls = true;
+			});
+		return () => {
+			disposed = true;
+			video.removeEventListener('timeupdate', handleTimeUpdate);
+			player?.destroy();
+		};
+	}, [autoplay, loop, muted]);
 
 	return (
 		<div className={clsx(styles.videoPlayerWrapper, className)}>
@@ -121,10 +144,20 @@ export const VideoPlayer = ({
 				className={styles.video}
 				ref={videoRef}
 				poster={previewUrl}
+				src={source}
+				onPlaying={() => {
+					playing.current = true;
+					failedSource.current = null;
+					setFailed(false);
+				}}
+				onPause={event => {
+					if (!event.currentTarget.error) playing.current = false;
+				}}
+				onLoadedMetadata={event => restorePosition(event.currentTarget)}
+				controls
 				playsInline
-			>
-				<source src={src} type='video/mp4' />
-			</video>
+			/>
+			{failed && <p role='alert'>{errors.playback}</p>}
 		</div>
 	);
-};
+}

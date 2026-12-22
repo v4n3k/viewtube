@@ -1,15 +1,11 @@
 import { Providers } from '@/app/providers';
 import type { Metadata } from 'next';
-import { Roboto } from 'next/font/google';
+import '@fontsource/roboto/latin-400.css';
+import '@fontsource/roboto/latin-500.css';
+import '@fontsource/roboto/latin-600.css';
+import '@fontsource/roboto/latin-700.css';
 import 'src/app/styles/globals.css';
 import styles from './layout.module.css';
-
-const roboto = Roboto({
-	weight: ['400', '500', '600', '700'],
-	subsets: ['latin'],
-	variable: '--font-family',
-	display: 'swap',
-});
 
 export const metadata: Metadata = {
 	title: 'ViewTube',
@@ -22,31 +18,16 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang='en'>
-			{/* <head>
+		<html lang='en' suppressHydrationWarning>
+			<head>
 				<script
 					dangerouslySetInnerHTML={{
-						__html: `
-              (function() {
-                const getInitialTheme = () => {
-                  const storedTheme = localStorage.getItem('theme');
-                  if (storedTheme === 'light' || storedTheme === 'dark') {
-                    return storedTheme;
-                  }
-                  if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    return 'dark';
-                  }
-                  return 'light';
-                };
-
-                const initialTheme = getInitialTheme();
-                document.documentElement.setAttribute('data-theme', initialTheme);
-              })();
-            `,
+						__html:
+							"try{const theme=localStorage.getItem('theme');document.documentElement.dataset.theme=theme==='dark'||(theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}",
 					}}
 				/>
-			</head> */}
-			<body className={roboto.variable}>
+			</head>
+			<body>
 				<Providers>
 					<div className={styles.appLayout}>{children}</div>
 				</Providers>

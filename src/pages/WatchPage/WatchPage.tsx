@@ -1,12 +1,10 @@
-import { CommentsSection } from '@/widgets/comment/CommentsSection/ui';
 import { VideoWidget } from '@/widgets/video/VideoWidget/VideoWidget';
 import styles from './WatchPage.module.css';
 
-export const WatchPage = () => {
+export const WatchPage = ({ videoId }: { videoId: number }) => {
 	return (
 		<div className={styles.page}>
-			<VideoWidget />
-			<CommentsSection />
+			<VideoWidget videoId={videoId} />
 		</div>
 	);
 };

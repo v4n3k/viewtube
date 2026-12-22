@@ -1,10 +1,4 @@
-import { api } from '@/shared/api';
-import { SignInCredentials, SignInResponse } from '../model';
-
-export const signIn = async (
-	credentials: SignInCredentials
-): Promise<SignInResponse> => {
-	const response = await api.post('/auth/sign_in', credentials);
-
-	return response.data;
-};
+import { http } from '@/shared/api';
+import type { SignInCredentials, SignInResponse } from '../model/types';
+export const signIn = (credentials: SignInCredentials) =>
+	http.post<SignInResponse>('/auth/sign_in', credentials);

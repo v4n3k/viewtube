@@ -39,7 +39,7 @@ export const ExpandableText = ({
 
 		currentElement.style.setProperty(
 			'--expandable-text-max-lines',
-			String(maxLines)
+			String(maxLines),
 		);
 
 		const originalClassName = currentElement.className;

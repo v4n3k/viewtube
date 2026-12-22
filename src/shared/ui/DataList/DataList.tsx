@@ -1,6 +1,7 @@
+import { loadError } from '@/shared/lib/errors';
 import { CircularLoader, Show } from '@/shared/ui';
 import clsx from 'clsx';
-import { ComponentType } from 'react';
+import { Fragment, ReactNode } from 'react';
 import styles from './DataList.module.css';
 
 type Identifiable = {
@@ -15,8 +16,8 @@ export interface DataListProps<T extends Identifiable> {
 	error?: Error | null;
 	layout?: 'grid' | 'verticalList';
 	gap?: 'lg' | 'xl';
-	ItemComponent: ComponentType<{ item: T } & Record<string, any>>;
-	itemPropName?: string;
+	renderItem: (item: T) => ReactNode;
+
 	dataName?: 'items' | 'videos' | 'channels';
 	emptyMessage?: string;
 }
@@ -29,8 +30,7 @@ export const DataList = <T extends Identifiable>({
 	error,
 	layout = 'grid',
 	gap = 'lg',
-	ItemComponent,
-	itemPropName = 'item',
+	renderItem,
 	dataName = 'items',
 	emptyMessage,
 }: DataListProps<T>) => {
@@ -50,18 +50,18 @@ export const DataList = <T extends Identifiable>({
 
 			<Show when={isError}>
 				<span className={styles.errorMessage}>
-					Error fetching {dataName}: {error?.message}
+					{loadError(dataName, error)}
 				</span>
 			</Show>
 
-			<Show when={!isLoading && !isError && !items?.length}>
+			<Show when={isEmpty}>
 				<span className={styles.errorMessage}>{displayEmptyMessage}</span>
 			</Show>
 
-			<Show when={items?.length && !isLoading && !isError}>
+			<Show when={items?.length}>
 				<ul className={clsx(styles.list, styles[layout], styles[`gap-${gap}`])}>
 					{items?.map(item => (
-						<ItemComponent key={item.id} item={item} />
+						<Fragment key={item.id}>{renderItem(item)}</Fragment>
 					))}
 				</ul>
 			</Show>

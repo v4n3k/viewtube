@@ -1,13 +1,21 @@
-'use client';
+import { CreateCommentForm } from '@/features/comment/createComment';
+import { CommentsList } from '@/features/comment/getComments';
 
-import { CreateCommentForm } from '@/features/comment/createComment/ui';
-import { CommentsList } from '@/features/comment/getComments/ui';
-
-export const CommentsSection = () => {
+interface CommentsSectionProps {
+	videoId: number;
+	allowComments: boolean;
+	canReply: boolean;
+}
+export function CommentsSection({
+	videoId,
+	allowComments,
+	canReply,
+}: CommentsSectionProps) {
+	if (!allowComments) return <p>Comments disabled</p>;
 	return (
 		<>
-			<CreateCommentForm />
-			<CommentsList />
+			{canReply && <CreateCommentForm videoId={videoId} />}
+			<CommentsList videoId={videoId} canReply={canReply} />
 		</>
 	);
-};
+}

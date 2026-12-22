@@ -1,40 +1,50 @@
 'use client';
 
 import { createComment } from '@/entities/comment/api';
-import { useCommentStore } from '@/entities/comment/model';
-import { useChannelId } from '@/shared/lib';
+import { requireChannel, useSession } from '@/entities/session';
+import { keys } from '@/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
+
 import { useState } from 'react';
 
-export const useCreateComment = () => {
-	const channelId = useChannelId();
+export function useCreateComment(
+	videoId: number,
+	parentCommentId: number | null = null,
+) {
+	const { channelId } = useSession();
 	const [text, setText] = useState('');
-
-	const videoId = Number(useParams<{ videoId: string }>()?.videoId ?? NaN);
-	const expandedCommentId = useCommentStore(state => state.parentCommentId);
-
-	const queryClient = useQueryClient();
+	const client = useQueryClient();
 
 	const mutation = useMutation({
-		mutationFn: () =>
-			createComment({
-				channelId,
-				videoId,
-				parentCommentId: expandedCommentId,
-				text,
-			}),
-
-		onSuccess: () => {
+		mutationFn: createComment,
+		onSuccess: async (_, params) => {
 			setText('');
-			queryClient.invalidateQueries({ queryKey: ['comments', videoId] });
+			await Promise.all([
+				client.invalidateQueries({ queryKey: keys.comments(params.videoId) }),
+				params.parentCommentId !== null &&
+					client.invalidateQueries({
+						queryKey: keys.replies(params.parentCommentId),
+					}),
+				client.invalidateQueries({ queryKey: keys.ownCatalogs }),
+			]);
 		},
 	});
 
 	return {
-		createComment: () => mutation.mutate(),
-		...mutation,
+		isPending: mutation.isPending,
 		text,
 		setText,
+		createComment: (onSuccess?: () => void) => {
+			if (text.trim() && !mutation.isPending)
+				mutation.mutate(
+					{
+						videoId,
+						channelId: requireChannel(channelId),
+						parentCommentId,
+						text: text.trim(),
+					},
+					{ onSuccess },
+				);
+		},
 	};
-};
+}

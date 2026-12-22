@@ -21,9 +21,6 @@ export const ImageUploadInput = ({
 	roundedFull = false,
 	aspectRatio = 'default',
 }: ImageUploadInputProps) => {
-	const initialPreviewUrl =
-		initialImage instanceof File ? URL.createObjectURL(initialImage) : null;
-
 	return (
 		<FileUpload
 			className={className}
@@ -31,7 +28,6 @@ export const ImageUploadInput = ({
 			accept='image/*'
 			disabled={disabled}
 			initialFile={initialImage}
-			initialPreviewUrl={initialPreviewUrl}
 			placeholder={placeholder}
 			supportText='Supports JPG, PNG, GIF, WEBP'
 			showPreviewImage={true}

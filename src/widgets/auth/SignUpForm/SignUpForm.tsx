@@ -1,6 +1,6 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useSignIn } from '@/features/auth/signIn';
 import {
 	SignUpButton,
@@ -9,7 +9,6 @@ import {
 	useSignUp,
 } from '@/features/auth/signUp';
 import { FormContainer, FormFieldConfig, Link } from '@/shared/ui';
-import { useEffect } from 'react';
 
 const initialFormState: SignUpCredentials = {
 	login: '',
@@ -40,25 +39,33 @@ const fields: FormFieldConfig<SignUpCredentials>[] = [
 	},
 ];
 
-const actions = (
-	<>
-		<Link href={PATH_GENERATORS.signIn()} hoverEffect='text'>
-			Already have an account?
-		</Link>
-		<SignUpButton />
-	</>
-);
-
 export const SignUpForm = () => {
-	const { signUp, isSuccess, variables: credentials } = useSignUp();
-	const { signIn } = useSignIn();
-
-	useEffect(() => {
-		if (isSuccess && credentials) {
-			const { login, password } = credentials;
-			signIn({ login, password });
-		}
-	}, [isSuccess, credentials, signIn]);
+	const signup = useSignUp();
+	const login = useSignIn();
+	const isPending = signup.isPending || login.isPending;
+	function handleSubmit(input: SignUpCredentials) {
+		signup.mutate(input, {
+			onSuccess: () =>
+				login.mutate({ login: input.login, password: input.password }),
+		});
+	}
+	if (signup.isSuccess && login.isError)
+		return (
+			<section>
+				<p role='alert'>
+					Your account was created, but automatic sign-in failed.
+				</p>
+				<Link href={PATH_GENERATORS.signIn()}>Sign in</Link>
+			</section>
+		);
+	const actions = (
+		<>
+			<Link href={PATH_GENERATORS.signIn()} hoverEffect='text'>
+				Already have an account?
+			</Link>
+			<SignUpButton isLoading={isPending} />
+		</>
+	);
 
 	return (
 		<FormContainer<SignUpCredentials>
@@ -67,7 +74,8 @@ export const SignUpForm = () => {
 			schema={signUpSchema}
 			fields={fields}
 			actions={actions}
-			onSubmit={signUp}
+			isPending={isPending}
+			onSubmit={handleSubmit}
 		/>
 	);
 };

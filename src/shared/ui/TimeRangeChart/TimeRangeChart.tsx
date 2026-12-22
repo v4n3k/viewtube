@@ -1,8 +1,9 @@
 'use client';
 
-import { VideoMetricType } from '@/entities/video/api';
-import { useTheme } from '@/features/theme/toggleTheme';
-import { Button } from '@/shared/ui';
+import type { StatsDataPoint } from '@/shared/lib/useChartTimeRange/types';
+import type { TimeRange } from '@/shared/lib/useChartTimeRange';
+import { useThemeStore } from '@/shared/lib/theme';
+import { Button } from '../Button';
 import {
 	CategoryScale,
 	Chart,
@@ -15,7 +16,7 @@ import {
 	Title,
 	Tooltip,
 } from 'chart.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
 import styles from './TimeRangeChart.module.css';
 
@@ -27,24 +28,17 @@ Chart.register(
 	Filler,
 	Title,
 	Tooltip,
-	Legend
+	Legend,
 );
-
-type TimeRange = '24h' | '7d' | '30d' | '90d' | 'All time';
-
-export interface StatsDataPoint {
-	timestamp: string;
-	value: number;
-}
 
 interface TimeRangeChartProps {
 	title: string;
 	historicalData: StatsDataPoint[];
-	minDate: string;
+	dataAgeDays: number;
 	selectedRange: TimeRange;
 	onRangeChange: (range: TimeRange) => void;
 	nonNegativeY?: boolean;
-	metricType: VideoMetricType;
+	colors: { line: string; fill: string };
 }
 
 const TIME_RANGE_CONFIG: Record<TimeRange, { label: string; days?: number }> = {
@@ -69,56 +63,24 @@ const getCSSColor = (variable: string): string => {
 	return value.startsWith('#') || value.startsWith('rgb') ? value : '';
 };
 
-const COLORS: Record<VideoMetricType, { line: string; fill: string }> = {
-	like: { line: '--color-chart-like', fill: '--color-chart-like-fill' },
-	dislike: {
-		line: '--color-chart-dislike',
-		fill: '--color-chart-dislike-fill',
-	},
-	view: { line: '--color-chart-view', fill: '--color-chart-view-fill' },
-};
-
 export const TimeRangeChart = ({
 	title,
 	historicalData,
 	selectedRange,
 	onRangeChange,
-	minDate,
+	dataAgeDays,
 	nonNegativeY = true,
-	metricType,
+	colors,
 }: TimeRangeChartProps) => {
-	const { theme } = useTheme();
-
-	const [chartColors, setChartColors] = useState({
-		line: '',
-		fill: '',
-		grid: '',
-		text: '',
-		title: '',
-	});
-
-	useEffect(() => {
-		const { line, fill } = COLORS[metricType];
-
-		setChartColors({
-			line: getCSSColor(line),
-			fill: getCSSColor(fill),
-			grid: getCSSColor('--color-chart-grid'),
-			text: getCSSColor('--color-chart-text'),
-			title: getCSSColor('--color-chart-title'),
-		});
-	}, [theme, metricType]);
-
-	const dataAgeDays = useMemo(() => {
-		if (!minDate) return Infinity;
-
-		const now = new Date();
-		const earliest = new Date(minDate);
-		const diffMs = now.getTime() - earliest.getTime();
-
-		return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-	}, [minDate]);
-
+	useThemeStore(state => state.theme);
+	const { line, fill } = colors;
+	const chartColors = {
+		line: getCSSColor(line),
+		fill: getCSSColor(fill),
+		grid: getCSSColor('--color-chart-grid'),
+		text: getCSSColor('--color-chart-text'),
+		title: getCSSColor('--color-chart-title'),
+	};
 	const availableRangeButtons = useMemo(() => {
 		return Object.entries(TIME_RANGE_CONFIG)
 			.filter(([, config]) => !config.days || dataAgeDays >= config.days)
@@ -133,31 +95,12 @@ export const TimeRangeChart = ({
 			return { labels: [], datasets: [] };
 		}
 
-		let sliceCount: number | undefined;
-		switch (selectedRange) {
-			case '24h':
-				sliceCount = 24;
-				break;
-			case '7d':
-				sliceCount = 7;
-				break;
-			case '30d':
-				sliceCount = 30;
-				break;
-			case '90d':
-				sliceCount = 90;
-				break;
-			default:
-				sliceCount = undefined;
-		}
-
-		const processedData = sliceCount
-			? historicalData.slice(-sliceCount)
-			: historicalData;
-
 		const labelFormat = getLabelFormat(selectedRange);
-		const labels = processedData.map(d =>
-			new Date(d.timestamp).toLocaleString('en-GB', labelFormat)
+		const labels = historicalData.map(d =>
+			new Date(d.timestamp).toLocaleString('en-GB', {
+				...labelFormat,
+				timeZone: 'UTC',
+			}),
 		);
 
 		return {
@@ -165,7 +108,7 @@ export const TimeRangeChart = ({
 			datasets: [
 				{
 					label: title,
-					data: processedData.map(d => d.value),
+					data: historicalData.map(d => d.value),
 					borderColor: chartColors.line,
 					backgroundColor: chartColors.fill,
 					borderWidth: 3,
@@ -177,7 +120,13 @@ export const TimeRangeChart = ({
 				},
 			],
 		};
-	}, [selectedRange, historicalData, title, chartColors]);
+	}, [
+		selectedRange,
+		historicalData,
+		title,
+		chartColors.line,
+		chartColors.fill,
+	]);
 
 	const options = useMemo<ChartOptions<'line'>>(
 		() => ({
@@ -193,7 +142,7 @@ export const TimeRangeChart = ({
 				},
 				title: {
 					display: true,
-					text: `${title} | Range: ${
+					text: `${title} | UTC | Range: ${
 						selectedRange === 'All time' ? 'All available' : selectedRange
 					}`,
 					color: chartColors.title,
@@ -220,7 +169,14 @@ export const TimeRangeChart = ({
 				},
 			},
 		}),
-		[title, selectedRange, nonNegativeY, chartColors]
+		[
+			title,
+			selectedRange,
+			nonNegativeY,
+			chartColors.text,
+			chartColors.grid,
+			chartColors.title,
+		],
 	);
 
 	return (

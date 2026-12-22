@@ -21,3 +21,24 @@
 .avatar {
 	cursor: pointer;
 }
+
+@media (max-width: 900px) {
+	.header {
+		gap: 6px;
+		flex-wrap: wrap;
+		padding: 6px 8px;
+	}
+	.left,
+	.right {
+		gap: 4px;
+	}
+	.header button {
+		padding: 6px;
+	}
+	.header .toggleSidebarButton {
+		padding: 4px;
+	}
+	.right svg {
+		display: none;
+	}
+}

@@ -1,4 +1,3 @@
-import { api } from '@/shared/api';
 import { SignUpCredentials, SignUpResponse } from '../model';
 import { http } from '@/shared/api/httpClient';
 

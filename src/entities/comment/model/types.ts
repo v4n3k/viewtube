@@ -1,29 +1,30 @@
-import { Channel } from '@/entities/channel/model';
-import { PaginatedResponse, PaginationParams } from '@/shared/api';
-
-export interface Comment {
+import type { PaginatedResponse, PaginationParams } from '@/shared/api';
+interface CommentFields {
 	id: number;
 	videoId: number;
-	parentCommentId: number | null;
 	text: string;
+	parentCommentId: number | null;
+	channel: { id: number; name: string; avatarUrl: string };
+}
+export interface ReplyDTO extends CommentFields {
+	createdAt: string;
+}
+export interface CommentDTO extends ReplyDTO {
 	repliesCount: number;
+}
+export interface Reply extends CommentFields {
 	createdAt: Date;
-	channel: Channel;
 }
-
-export interface Reply
-	extends Omit<Comment, 'parentCommentId' | 'repliesCount'> {}
-
-
-export	interface GetCommentsParams extends PaginationParams {
+export interface Comment extends Reply {
+	repliesCount: number;
+}
+export interface GetCommentsParams extends PaginationParams {
 	videoId: number;
 }
-
-export interface GetCommentsResponse extends PaginatedResponse<'comments', Comment> {
-	videoId: number;
-}
-
-export interface CreateCommentParams
-	extends Pick<Comment, 'videoId' | 'parentCommentId' | 'text'> {
+export type GetCommentsResponse = PaginatedResponse<CommentDTO>;
+export interface CreateCommentParams extends Pick<
+	Comment,
+	'videoId' | 'parentCommentId' | 'text'
+> {
 	channelId: number;
 }

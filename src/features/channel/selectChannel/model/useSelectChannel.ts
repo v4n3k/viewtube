@@ -1,27 +1,16 @@
 'use client';
 
-import { selectChannel as selectChannelApi } from '@/entities/channel/api';
-import { setChannelIdInStorage } from '@/shared/lib/useChannelId';
-import { useMutation } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
+import { selectChannel } from '@/entities/channel/api';
+import { keys } from '@/shared/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-export const useSelectChannel = () => {
+export function useSelectChannel() {
+	const client = useQueryClient();
+
 	const mutation = useMutation({
-		mutationFn: (selectedChannelId: number) => {
-			return selectChannelApi(selectedChannelId);
-		},
-
-		onSuccess: data => {
-			setChannelIdInStorage(data.id);
-		},
-
-		onError: () => {
-			toast.error('Error selecting channel');
-		},
+		mutationFn: selectChannel,
+		onSuccess: () => client.invalidateQueries({ queryKey: keys.session }),
 	});
 
-	return {
-		selectChannel: mutation.mutateAsync,
-		...mutation,
-	};
-};
+	return { isPending: mutation.isPending, selectChannel: mutation.mutate };
+}

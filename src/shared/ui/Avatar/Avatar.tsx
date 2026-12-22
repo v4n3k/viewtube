@@ -1,9 +1,10 @@
 import clsx from 'clsx';
-import { ComponentProps } from 'react';
+import Image, { type ImageProps } from 'next/image';
 import styles from './Avatar.module.css';
 
-interface AvatarProps extends ComponentProps<'img'> {
+interface AvatarProps extends Omit<ImageProps, 'alt' | 'src'> {
 	src: string;
+	alt?: string;
 	size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 	shape?: 'circle' | 'square';
 }
@@ -17,12 +18,16 @@ export const Avatar = ({
 	...props
 }: AvatarProps) => {
 	return (
-		<img
+		<Image
+			width={160}
+			height={160}
+			unoptimized
+			style={{ height: 'auto' }}
 			className={clsx(
 				styles.avatar,
 				styles[`size-${size}`],
 				styles[shape],
-				className
+				className,
 			)}
 			src={
 				src ||

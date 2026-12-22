@@ -1,28 +1,23 @@
-import { api } from '@/shared/api';
-import {
-	Comment,
+import { http } from '@/shared/api';
+import type {
 	CreateCommentParams,
 	GetCommentsParams,
 	GetCommentsResponse,
-} from '../model';
-import { http } from '@/shared/api/httpClient';
+	ReplyDTO,
+} from '../model/types';
 
-export const getComments = async (params: GetCommentsParams) => {
-	const { videoId, ...paginationParams } = params;
-
-	const response = await http.get<GetCommentsResponse>(`/comments/${videoId}`, {
-		params: paginationParams,
+export function getComments(
+	{ videoId, ...params }: GetCommentsParams,
+	signal: AbortSignal,
+) {
+	return http.get<GetCommentsResponse>('/comments/' + videoId, {
+		params,
+		signal,
 	});
+}
 
-	return response;
-};
+export const createComment = (comment: CreateCommentParams) =>
+	http.post<{ id: number }>('/comments', comment);
 
-export const createComment = async (comment: CreateCommentParams) => {
-	const response = await api.post<Comment>('/comments', comment);
-	return response.data;
-};
-
-export const getRepliesToComment = async (commentId: number) => {
-	const response = await http.get<Comment[]>(`/comments/${commentId}/replies`);
-	return response;
-};
+export const getRepliesToComment = (commentId: number, signal: AbortSignal) =>
+	http.get<ReplyDTO[]>('/comments/' + commentId + '/replies', { signal });

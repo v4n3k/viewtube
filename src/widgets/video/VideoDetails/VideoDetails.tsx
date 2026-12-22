@@ -1,4 +1,4 @@
-import { formatDateAgo } from '@/entities/video/lib';
+import { formatDateAgo } from '@/shared/lib/format';
 import { Video } from '@/entities/video/model';
 import { ExpandableText } from '@/shared/ui';
 import { ReactNode } from 'react';
@@ -29,7 +29,7 @@ export const VideoDetails = ({
 					<span>{views} views</span>
 					<span>{formatDateAgo(createdAt)}</span>
 				</div>
-				<ExpandableText maxLines={2}>{description.repeat(100)}</ExpandableText>
+				<ExpandableText maxLines={2}>{description}</ExpandableText>
 			</div>
 		</div>
 	);

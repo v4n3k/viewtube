@@ -1,27 +1,34 @@
 'use client';
 
-import { CommentItem } from '@/entities/comment/ui';
+import { loadError } from '@/shared/lib/errors';
+import { CommentThread } from './CommentThread';
 import { CircularLoader, InfiniteScroll } from '@/shared/ui';
 import { useGetComments } from '../../model';
 import styles from './CommentsList.module.css';
 
-export const CommentsList = () => {
+export const CommentsList = ({
+	videoId,
+	canReply,
+}: {
+	videoId: number;
+	canReply: boolean;
+}) => {
 	const {
-		comments,
+		data: comments,
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
 		isLoading,
 		isError,
 		error,
-	} = useGetComments();
+	} = useGetComments(videoId);
 
 	if (isLoading) {
 		return <CircularLoader paddingY='60px' />;
 	}
 
 	if (isError) {
-		return <div>Ошибка загрузки комментариев: {error?.message}</div>;
+		return <div>{loadError('comments', error)}</div>;
 	}
 
 	return (
@@ -32,7 +39,11 @@ export const CommentsList = () => {
 		>
 			<ul className={styles.commentsList}>
 				{comments?.map(comment => (
-					<CommentItem key={comment.id} comment={comment} />
+					<CommentThread
+						canReply={canReply}
+						key={comment.id}
+						comment={comment}
+					/>
 				))}
 			</ul>
 		</InfiniteScroll>

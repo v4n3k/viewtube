@@ -1,7 +1,2 @@
-export {
-	formatDate,
-	formatDateAgo,
-	formatDuration,
-	formatViews,
-} from './formatters';
+export { formatDuration, formatViews } from './formatters';
 export { getVideoActionPath } from './url';

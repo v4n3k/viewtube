@@ -1,6 +1,8 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { loadError } from '@/shared/lib/errors';
+import { useSession } from '@/entities/session';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { MyChannelsList } from '@/entities/channel/ui';
 import { useDeleteChannel } from '@/features/channel/deleteChannel';
 import { useGetMyChannels } from '@/features/channel/getMyChannels';
@@ -15,14 +17,15 @@ const MAX_CHANNELS_COUNT = 3;
 export const MyChannelsManager = () => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [channelIdToDelete, setChannelIdToDelete] = useState<number | null>(
-		null
+		null,
 	);
 
+	const { channelId } = useSession();
 	const router = useRouter();
 
-	const { myChannels } = useGetMyChannels();
-	const { deleteChannel, isSuccess: isDeleteSuccess } = useDeleteChannel();
-	const { selectChannel } = useSelectChannel();
+	const { data: myChannels, isError } = useGetMyChannels();
+	const { deleteChannel } = useDeleteChannel();
+	const { selectChannel, isPending: isSelecting } = useSelectChannel();
 
 	const handleDeleteClick = (channelId: number) => {
 		setChannelIdToDelete(channelId);
@@ -46,15 +49,17 @@ export const MyChannelsManager = () => {
 		setChannelIdToDelete(null);
 	};
 
-	if (!myChannels) return null;
+	if (isError) return <p>{loadError('channels')}</p>;
+	if (!myChannels) return <p>Loading channels…</p>;
 
 	return (
 		<div className={styles.myChannelsManager}>
 			<MyChannelsList
+				selectedChannelId={channelId}
 				channels={myChannels}
 				onSelect={selectChannel}
+				isSelecting={isSelecting}
 				onDelete={handleDeleteClick}
-				isDeleteSuccess={isDeleteSuccess}
 			/>
 			<Show when={myChannels.length < MAX_CHANNELS_COUNT}>
 				<Button onClick={handleCreate}>Create new channel</Button>

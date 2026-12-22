@@ -1,20 +1,29 @@
 'use client';
 
 import { getChannel } from '@/entities/channel/api';
-import { useChannelId } from '@/shared/lib';
+import type { useSession } from '@/entities/session';
+import { keys } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
 
-export const useGetChannel = (requestedChannelId: number) => {
-	const requesterChannelId = useChannelId();
+export function useGetChannel(
+	id: number | null,
+	viewer: ReturnType<typeof useSession>,
+) {
+	const valid = id !== null && Number.isSafeInteger(id) && id > 0;
 
 	const query = useQuery({
-		queryKey: ['channel', requestedChannelId, requesterChannelId],
-		queryFn: () => getChannel({ requestedChannelId, requesterChannelId }),
-		enabled: !!requesterChannelId && !!requestedChannelId,
+		queryKey: keys.channel(id ?? 0, viewer.channelId),
+		queryFn: ({ signal }) => getChannel(Number(id), signal),
+		enabled: valid && viewer.session !== undefined,
 	});
 
+	const sessionFailed = viewer.isError && viewer.session === undefined;
+
 	return {
-		...query,
-		channel: query.data,
+		data: query.data,
+		isLoading: valid && (viewer.isPending || query.isLoading),
+		isError: sessionFailed || query.isError,
+		error: query.error,
+		refetch: sessionFailed ? viewer.refetch : query.refetch,
 	};
-};
+}

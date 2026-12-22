@@ -21,7 +21,7 @@ export const SearchBox = () => {
 				value={q}
 				onChange={handleChange}
 			/>
-			<Button className={styles.button}>
+			<Button aria-label='Search' className={styles.button}>
 				<CiSearch size={27} />
 			</Button>
 		</div>

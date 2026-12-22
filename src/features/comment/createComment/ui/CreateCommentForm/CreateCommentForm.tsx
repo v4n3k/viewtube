@@ -1,28 +1,21 @@
 'use client';
 
 import { Button, CircularLoader, Show, TextField } from '@/shared/ui';
-import {
-	ChangeEvent,
-	FormEvent,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from 'react';
+import { ChangeEvent, FormEvent, useCallback, useRef, useState } from 'react';
 import { useCreateComment } from '../../model';
 import styles from './CreateCommentForm.module.css';
 
-export const CreateCommentForm = () => {
+export const CreateCommentForm = ({ videoId }: { videoId: number }) => {
 	const [areButtonsVisible, setAreButtonsVisible] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const {
 		createComment,
 		isPending,
-		isSuccess,
+
 		text,
 		setText,
-	} = useCreateComment();
+	} = useCreateComment(videoId);
 
 	const handleTextChange = (e: ChangeEvent<HTMLInputElement>) => {
 		setText(e.target.value);
@@ -38,7 +31,7 @@ export const CreateCommentForm = () => {
 
 	const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		createComment();
+		createComment(handleHideButtons);
 	};
 
 	const handleCancel = () => {
@@ -46,13 +39,6 @@ export const CreateCommentForm = () => {
 		handleHideButtons();
 		inputRef.current?.blur();
 	};
-
-	useEffect(() => {
-		if (isSuccess) {
-			handleHideButtons();
-			inputRef.current?.blur();
-		}
-	}, [isSuccess, handleHideButtons, setText]);
 
 	return (
 		<Show when={!isPending} fallback={<CircularLoader paddingY='40px' />}>

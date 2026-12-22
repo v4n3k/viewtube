@@ -1,9 +1,10 @@
-import { PATH_GENERATORS } from '@/app/routes';
-import { formatDate } from '@/entities/video/lib';
+import { PATH_GENERATORS } from '@/shared/config/routes';
+import { formatDate } from '@/shared/lib/format';
 import { Avatar, Button } from '@/shared/ui';
 import { TrashIcon } from '@/shared/ui/icons';
 import clsx from 'clsx';
-import { useRouter } from 'next/navigation';
+import NextLink from 'next/link';
+
 import { FaCheck } from 'react-icons/fa6';
 import { Channel } from '../../model';
 import styles from './MyChannelCard.module.css';
@@ -11,6 +12,7 @@ import styles from './MyChannelCard.module.css';
 interface MyChannelCardProps {
 	channel: Channel;
 	isSelected: boolean;
+	isSelecting: boolean;
 	onSelect: (channelId: number) => void;
 	onDelete: (channelId: number) => void;
 }
@@ -18,11 +20,10 @@ interface MyChannelCardProps {
 export const MyChannelCard = ({
 	channel,
 	isSelected,
+	isSelecting,
 	onSelect,
 	onDelete,
 }: MyChannelCardProps) => {
-	const router = useRouter();
-
 	const {
 		id,
 		name,
@@ -33,30 +34,29 @@ export const MyChannelCard = ({
 		createdAt,
 	} = channel;
 
-	const handleCardClick = () => {
-		router.push(PATH_GENERATORS.channel(id));
-	};
-
-	const handleSelect = (e: React.MouseEvent<HTMLButtonElement>) => {
-		e.stopPropagation();
+	const handleSelect = () => {
 		onSelect(id);
 	};
 
-	const handleDelete = (e: React.MouseEvent<HTMLButtonElement>) => {
-		e.stopPropagation();
+	const handleDelete = () => {
 		onDelete(id);
 	};
 
 	return (
-		<li
-			className={clsx(styles.channelCard, { [styles.selected]: isSelected })}
-			onClick={handleCardClick}
-		>
+		<li className={clsx(styles.channelCard, { [styles.selected]: isSelected })}>
 			<div className={styles.content}>
 				<div className={styles.main}>
 					<Avatar className={styles.avatar} src={avatarUrl} />
 					<div className={styles.details}>
-						<h2 className={styles.name}>{name}</h2>
+						<h2 className={styles.name}>
+							<NextLink
+								href={PATH_GENERATORS.channel(id)}
+								className={styles.cardLink}
+								prefetch={false}
+							>
+								{name}
+							</NextLink>
+						</h2>
 						<ul className={styles.stats}>
 							<li className={styles.statItem}>
 								{subscribersCount} subscribers
@@ -76,6 +76,7 @@ export const MyChannelCard = ({
 						className={styles.actionButton}
 						variant={isSelected ? 'success' : 'primary'}
 						onClick={handleSelect}
+						disabled={isSelecting || isSelected}
 					>
 						<FaCheck className={styles.buttonIcon} />
 						{isSelected ? 'Selected' : 'Select'}

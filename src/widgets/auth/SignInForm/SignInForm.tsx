@@ -1,6 +1,6 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { signInSchema } from '@/features/auth/signIn';
 import { SignInCredentials, useSignIn } from '@/features/auth/signIn/model';
 import { SignInButton } from '@/features/auth/signIn/ui';
@@ -16,21 +16,16 @@ const fields: FormFieldConfig<SignInCredentials>[] = [
 	{ key: 'password', type: 'password', placeholder: 'Password' },
 ];
 
-const actions = (
-	<>
-		<Link href={PATH_GENERATORS.signUp()} hoverEffect='text'>
-			Don&apos;t have an account?
-		</Link>
-		<SignInButton />
-	</>
-);
-
 export const SignInForm = () => {
-	const { signIn } = useSignIn();
-
-	const handleSubmit = (credentials: SignInCredentials) => {
-		signIn(credentials);
-	};
+	const { mutate: handleSubmit, isPending } = useSignIn();
+	const actions = (
+		<>
+			<Link href={PATH_GENERATORS.signUp()} hoverEffect='text'>
+				Don&apos;t have an account?
+			</Link>
+			<SignInButton isLoading={isPending} />
+		</>
+	);
 
 	return (
 		<FormContainer<SignInCredentials>
@@ -40,6 +35,7 @@ export const SignInForm = () => {
 			schema={signInSchema}
 			onSubmit={handleSubmit}
 			actions={actions}
+			isPending={isPending}
 		/>
 	);
 };

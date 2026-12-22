@@ -1,40 +1,42 @@
-import type { Channel } from '@/entities/channel/model';
-
-type Visibility = 'public' | 'private';
-
-export interface Video {
+export type Visibility = 'public' | 'private';
+interface VideoBase {
 	id: number;
-	userId: number;
-	category: string;
 	title: string;
 	description: string;
 	previewUrl: string;
-	videoUrl: string;
 	views: number;
 	duration: number;
 	visibility: Visibility;
-	allowComments: boolean;
-	createdAt: Date;
+}
+export interface VideoCardDTO extends VideoBase {
+	createdAt: string;
 	channelId: number;
 	channelName: string;
 	channelAvatar: string;
-	commentsCount?: number;
+}
+export interface MyVideoDTO extends VideoCardDTO {
+	commentsCount: number;
+}
+export interface VideoDetailsDTO extends VideoBase {
+	createdAt: string;
+	videoUrl: string;
+	allowComments: boolean;
 	isLiked: boolean;
 	isDisliked: boolean;
 	isSaved: boolean;
-	channel: Channel;
+	channel: {
+		id: number;
+		name: string;
+		avatarUrl: string;
+		subscribersCount: number;
+		isSubscribed: boolean;
+	};
 }
-
-export type VideoWithoutChannel = Omit<
-	Video,
-	'channelId' | 'channelName' | 'channelAvatar' | 'channel'
->;
-
+export type Video = Omit<VideoDetailsDTO, 'createdAt'> & { createdAt: Date };
 export interface VideoActionParams {
 	channelId: number;
 	videoId: number;
 }
-
 export type VideoAction =
 	| 'like'
 	| 'dislike'
@@ -43,5 +45,8 @@ export type VideoAction =
 	| 'watchLater'
 	| 'history'
 	| 'visibility';
-
 export type VideoActionHandler = (videoId: number) => void;
+export type VisibilityHandler = (
+	videoId: number,
+	visibility: Visibility,
+) => void;

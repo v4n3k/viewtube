@@ -1,10 +1,12 @@
 'use client';
 
-import { PATH_GENERATORS } from '@/app/routes';
+import { errors, loadError } from '@/shared/lib/errors';
+import { useSession } from '@/entities/session';
+import { HttpError } from '@/shared/api';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { ChannelBanner } from '@/entities/channel/ui';
 import { useGetChannel } from '@/features/channel/getChannel';
 import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
-import { useChannelId } from '@/shared/lib';
 import {
 	Avatar,
 	Button,
@@ -13,35 +15,42 @@ import {
 	ExpandableText,
 	Show,
 } from '@/shared/ui';
-import { EditIcon, PlusIcon, SwitchIcon } from '@/shared/ui/icons';
-import { useParams, useRouter } from 'next/navigation';
+import { EditIcon, SwitchIcon } from '@/shared/ui/icons';
+import { useRouter } from 'next/navigation';
 import styles from './ChannelHeader.module.css';
 
 const ICON_SIZE = 16;
 
-export const ChannelHeader = () => {
+export const ChannelHeader = ({
+	channelId: paramsChannelId,
+}: {
+	channelId: number;
+}) => {
 	const router = useRouter();
 
-	const channelId = useChannelId();
-	const paramsChannelId = Number(useParams()?.channelId);
+	const viewer = useSession();
+	const { channelId } = viewer;
 
-	const { channel, isLoading } = useGetChannel(paramsChannelId);
+	const {
+		data: channel,
+		isLoading,
+		isError,
+		error,
+		refetch,
+	} = useGetChannel(paramsChannelId, viewer);
 
-	const handleCreateClick = () => {
-		router.push(PATH_GENERATORS.createChannel());
-	};
-
-	if (!channel && !isLoading) {
+	if (
+		isError &&
+		!channel &&
+		!(error instanceof HttpError && error.status === 404)
+	)
 		return (
-			<div className={styles.noChannelContainer}>
-				<p className={styles.noChannelText}>You don't have a channel</p>
-				<Button onClick={handleCreateClick}>
-					<PlusIcon size={ICON_SIZE} />
-					Create channel
-				</Button>
-			</div>
+			<p role='alert'>
+				{loadError('channel')} <button onClick={() => refetch()}>Retry</button>
+			</p>
 		);
-	}
+	if (!channel && !isLoading)
+		return <p role='alert'>{errors.channelUnavailable}</p>;
 
 	if (!channel || isLoading) {
 		return <CircularLoader onFullScreen />;
@@ -58,7 +67,7 @@ export const ChannelHeader = () => {
 	} = channel;
 
 	const isOwner = paramsChannelId === channelId;
-	const isGuest = paramsChannelId !== channelId;
+	const isGuest = !!channelId && paramsChannelId !== channelId;
 
 	const handleEditClick = () => {
 		router.push(PATH_GENERATORS.editChannel(paramsChannelId));
@@ -69,10 +78,7 @@ export const ChannelHeader = () => {
 	};
 
 	return (
-		<Show
-			when={channel && !isLoading}
-			fallback={<CircularLoader onFullScreen />}
-		>
+		<>
 			<header className={styles.channelHeader}>
 				<div className={styles.container}>
 					<ChannelBanner url={bannerUrl} />
@@ -115,6 +121,6 @@ export const ChannelHeader = () => {
 				</div>
 			</header>
 			<Divider />
-		</Show>
+		</>
 	);
 };

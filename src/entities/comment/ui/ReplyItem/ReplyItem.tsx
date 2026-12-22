@@ -1,5 +1,5 @@
-import { PATH_GENERATORS } from '@/app/routes';
-import { formatDateAgo } from '@/entities/video/lib';
+import { PATH_GENERATORS } from '@/shared/config/routes';
+import { formatDateAgo } from '@/shared/lib/format';
 import { Avatar, ExpandableText, Link } from '@/shared/ui';
 import clsx from 'clsx';
 import { Reply } from '../../model/types';

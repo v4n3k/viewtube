@@ -1,6 +1,8 @@
+'use client';
+
 import { Button, Show } from '@/shared/ui';
 import { MdCheckCircle, MdOutlineCheckCircle } from 'react-icons/md';
-import { useSubscribeToChannel, useUnsubscribeFromChannel } from '../../model';
+import { useToggleSubscription } from '../../model';
 import styles from './SubscribeToChannelButton.module.css';
 
 interface SubscribeToChannelButtonProps {
@@ -14,21 +16,14 @@ export const SubscribeToChannelButton = ({
 	isSubscribed,
 	subscribedToChannelId,
 }: SubscribeToChannelButtonProps) => {
-	const { subscribeToChannel } = useSubscribeToChannel(subscribedToChannelId);
-	const { unsubscribeFromChannel } = useUnsubscribeFromChannel(
-		subscribedToChannelId
-	);
-
-	const toggleSubscription = () => {
-		if (isSubscribed) {
-			unsubscribeFromChannel();
-		} else {
-			subscribeToChannel();
-		}
-	};
-
+	const { mutate, isPending } = useToggleSubscription(subscribedToChannelId);
 	return (
-		<Button className={styles.subscribeButton} onClick={toggleSubscription}>
+		<Button
+			disabled={isPending}
+			aria-pressed={isSubscribed}
+			className={styles.subscribeButton}
+			onClick={() => mutate(!isSubscribed)}
+		>
 			<Show when={isSubscribed}>
 				Subscribed <MdCheckCircle size={ICON_SIZE} />
 			</Show>

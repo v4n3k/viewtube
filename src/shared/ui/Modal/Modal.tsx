@@ -10,7 +10,6 @@ import {
 	useCallback,
 	useEffect,
 	useRef,
-	useState,
 } from 'react';
 import styles from './Modal.module.css';
 
@@ -47,12 +46,9 @@ export const Modal = ({
 	ariaLabel,
 	preventClose = false,
 }: ModalProps) => {
-	const [isAnimating, setIsAnimating] = useState(false);
-
 	const modalRef = useRef<HTMLDivElement>(null);
 	const focusableElementsRef = useRef<HTMLElement[]>([]);
 	const previouslyFocusedElement = useRef<HTMLElement | null>(null);
-	const animationFrameRef = useRef<number | null>(null);
 
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLDivElement>) => {
@@ -77,7 +73,7 @@ export const Modal = ({
 				}
 			}
 		},
-		[closeOnEsc, onClose, preventClose]
+		[closeOnEsc, onClose, preventClose],
 	);
 
 	const handleOverlayClick = useCallback(
@@ -90,7 +86,7 @@ export const Modal = ({
 				onClose();
 			}
 		},
-		[closeOnOverlayClick, onClose, preventClose]
+		[closeOnOverlayClick, onClose, preventClose],
 	);
 
 	const updateFocusableElements = useCallback(() => {
@@ -108,7 +104,7 @@ export const Modal = ({
 		].join(', ');
 
 		const elements = Array.from(
-			modalRef.current.querySelectorAll<HTMLElement>(focusableSelector)
+			modalRef.current.querySelectorAll<HTMLElement>(focusableSelector),
 		).filter(el => el.offsetParent !== null);
 
 		focusableElementsRef.current = elements;
@@ -146,23 +142,6 @@ export const Modal = ({
 
 	useEffect(() => {
 		if (isOpen) {
-			setIsAnimating(true);
-			animationFrameRef.current = window.setTimeout(() => {
-				setIsAnimating(false);
-			}, 250);
-		} else if (isAnimating) {
-			setIsAnimating(false);
-		}
-
-		return () => {
-			if (animationFrameRef.current) {
-				window.clearTimeout(animationFrameRef.current);
-			}
-		};
-	}, [isOpen, isAnimating]);
-
-	useEffect(() => {
-		if (isOpen) {
 			document.body.style.overflow = 'hidden';
 		} else {
 			document.body.style.overflow = '';
@@ -187,11 +166,7 @@ export const Modal = ({
 
 	return (
 		<div
-			className={clsx(
-				styles.modalOverlay,
-				isAnimating && styles.modalEntering,
-				className
-			)}
+			className={clsx(styles.modalOverlay, styles.modalEntering, className)}
 			role='dialog'
 			aria-modal='true'
 			aria-label={ariaLabel || title}
@@ -203,11 +178,7 @@ export const Modal = ({
 		>
 			<div
 				ref={modalRef}
-				className={clsx(
-					styles.modal,
-					sizeClass,
-					isAnimating && styles.modalEntering
-				)}
+				className={clsx(styles.modal, sizeClass, styles.modalEntering)}
 				role='document'
 				style={style}
 				onClick={e => e.stopPropagation()}

@@ -1,20 +1,35 @@
-import { deleteVideo as deleteVideoApi } from '@/entities/video/api';
-import { useChannelId } from '@/shared/lib';
+'use client';
+
+import { useSession, requireChannel } from '@/entities/session';
+import { deleteVideo } from '@/entities/video/api';
+import { refreshCatalog } from '@/entities/video/api/queries';
+import { keys } from '@/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
-export const useDeleteVideo = () => {
-	const channelId = useChannelId();
-	const queryClient = useQueryClient();
+export function useDeleteVideo() {
+	const { channelId } = useSession();
+	const client = useQueryClient();
 
 	const mutation = useMutation({
-		mutationFn: (videoId: number) => deleteVideoApi(videoId),
+		mutationFn: deleteVideo,
+		onSuccess: async (_, id) => {
+			for (const queryKey of [
+				keys.video(id),
+				keys.comments(id),
+				keys.stats(id),
+			]) {
+				client.removeQueries({ queryKey });
+			}
 
-		onSuccess: () => {
-			toast.success('Video deleted successfully!');
-			queryClient.invalidateQueries({ queryKey: ['myVideos', channelId] });
+			await refreshCatalog(client, {
+				channelId: requireChannel(channelId),
+				videoId: id,
+				kind: 'delete',
+			});
+			toast.success('Video deleted successfully');
 		},
 	});
 
-	return { ...mutation, deleteVideo: mutation.mutate };
-};
+	return { isPending: mutation.isPending, deleteVideo: mutation.mutate };
+}

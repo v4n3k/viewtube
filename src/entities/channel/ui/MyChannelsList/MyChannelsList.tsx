@@ -1,115 +1,36 @@
-import { useChannelId } from '@/shared/lib';
 import { DataList } from '@/shared/ui';
-import { useEffect, useState } from 'react';
 import { Channel } from '../../model';
 import { MyChannelCard } from '../MyChannelCard';
 
 interface MyChannelsListProps {
+	selectedChannelId: number | null;
 	channels: Channel[];
-	onSelect: (channelId: number) => Promise<Channel>;
+	isSelecting: boolean;
+	onSelect: (channelId: number) => void;
 	onDelete: (channelId: number) => void;
-	isDeleteSuccess: boolean;
 }
-
-export const MyChannelsList = ({
+export function MyChannelsList({
+	selectedChannelId,
 	channels,
+	isSelecting,
 	onSelect,
 	onDelete,
-	isDeleteSuccess,
-}: MyChannelsListProps) => {
-	const initialChannelId = useChannelId();
-	const [selectedChannelId, setSelectedChannelId] = useState<number>(NaN);
-	const [deletedChannelId, setDeletedChannelId] = useState<number>(NaN);
-	const [pendingChannelId, setPendingChannelId] = useState<number | null>(null);
-
-	useEffect(() => {
-		const initializeSelectedChannel = () => {
-			if (isNaN(selectedChannelId) && !isNaN(initialChannelId)) {
-				setSelectedChannelId(initialChannelId);
-			}
-		};
-
-		initializeSelectedChannel();
-	}, [initialChannelId, selectedChannelId]);
-
-	useEffect(() => {
-		const autoSelectChannelAfterDeletion = () => {
-			if (!isDeleteSuccess || isNaN(deletedChannelId)) {
-				return;
-			}
-
-			if (deletedChannelId !== selectedChannelId) {
-				setDeletedChannelId(NaN);
-				return;
-			}
-
-			const remainingChannels = channels.filter(
-				channel => channel.id !== deletedChannelId
-			);
-
-			if (remainingChannels.length === 0) {
-				setDeletedChannelId(NaN);
-				return;
-			}
-
-			const newestChannel = remainingChannels.reduce((prev, curr) =>
-				curr.id > prev.id ? curr : prev
-			);
-
-			setSelectedChannelId(newestChannel.id);
-			onSelect(newestChannel.id);
-			setDeletedChannelId(NaN);
-		};
-
-		autoSelectChannelAfterDeletion();
-	}, [
-		deletedChannelId,
-		selectedChannelId,
-		isDeleteSuccess,
-		channels,
-		onSelect,
-	]);
-
-	const handleSelect = async (channelId: number) => {
-		if (pendingChannelId || channelId === selectedChannelId) {
-			return;
-		}
-
-		const previousSelectedChannelId = selectedChannelId;
-
-		setSelectedChannelId(channelId);
-		setPendingChannelId(channelId);
-
-		try {
-			await onSelect(channelId);
-		} catch {
-			setSelectedChannelId(previousSelectedChannelId);
-		} finally {
-			setPendingChannelId(null);
-		}
-	};
-
-	const handleDelete = (channelId: number) => {
-		if (channelId === selectedChannelId) {
-			setDeletedChannelId(channelId);
-		}
-		onDelete(channelId);
-	};
-
+}: MyChannelsListProps) {
 	return (
 		<DataList
 			dataName='channels'
 			title='My channels'
 			items={channels}
 			layout='verticalList'
-			ItemComponent={({ item }) => (
+			renderItem={item => (
 				<MyChannelCard
 					channel={item}
+					isSelecting={isSelecting}
 					isSelected={item.id === selectedChannelId}
-					onSelect={handleSelect}
-					onDelete={handleDelete}
+					onSelect={onSelect}
+					onDelete={onDelete}
 				/>
 			)}
 		/>
 	);
-};
+}

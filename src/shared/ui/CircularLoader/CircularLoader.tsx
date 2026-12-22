@@ -38,7 +38,7 @@ export const CircularLoader = ({
 					[styles.onFullScreen]: onFullScreen,
 					[styles.fullWidth]: fullWidth,
 				},
-				className
+				className,
 			)}
 			style={containerStyle}
 			role='progressbar'

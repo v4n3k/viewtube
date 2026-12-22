@@ -4,7 +4,12 @@ export const getInitialThemeClient = (): Theme => {
 	if (typeof window === 'undefined') {
 		return 'light';
 	}
-	const storedTheme = localStorage.getItem('theme');
+	let storedTheme;
+	try {
+		storedTheme = localStorage.getItem('theme');
+	} catch {
+		return 'light';
+	}
 	if (storedTheme === 'light' || storedTheme === 'dark') {
 		return storedTheme;
 	}
@@ -23,7 +28,9 @@ export const applyThemeToDOM = (theme: Theme) => {
 };
 
 export const saveThemeToLocalStorage = (theme: Theme) => {
-	if (typeof localStorage !== 'undefined') {
+	try {
 		localStorage.setItem('theme', theme);
+	} catch {
+		/* Storage may be disabled. */
 	}
 };

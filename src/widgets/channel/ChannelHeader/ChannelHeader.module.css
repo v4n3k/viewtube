@@ -54,3 +54,16 @@
 	gap: var(--spacing-sm);
 	width: 100%;
 }
+
+@media (max-width: 760px) {
+	.channelInfo {
+		max-width: 100%;
+		flex-wrap: wrap;
+	}
+	.name {
+		overflow-wrap: anywhere;
+	}
+	.stats {
+		flex-wrap: wrap;
+	}
+}

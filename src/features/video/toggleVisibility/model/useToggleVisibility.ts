@@ -1,81 +1,70 @@
+'use client';
+
+import { errors } from '@/shared/lib/errors';
+import { useSession, requireChannel } from '@/entities/session';
+import { toggleVisibility } from '@/entities/video/api';
+import { refreshCatalog } from '@/entities/video/api/queries';
+import type { MyVideoDTO, Visibility } from '@/entities/video/model';
+import { keys, type PaginatedResponse } from '@/shared/api';
 import {
-	GetChannelVideosResponse,
-	toggleVisibility as toggleVisibilityApi,
-} from '@/entities/video/api';
-import { Video } from '@/entities/video/model';
-import { InfiniteQueryResponse, PAGINATION_LIMIT } from '@/shared/api';
-import { useChannelId } from '@/shared/lib';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+	type InfiniteData,
+	useMutation,
+	useQueryClient,
+} from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
-export const useToggleVisibility = () => {
-	const channelId = useChannelId();
-	const queryClient = useQueryClient();
+type Cache = InfiniteData<PaginatedResponse<MyVideoDTO>>;
+
+interface Change {
+	videoId: number;
+	visibility: Visibility;
+}
+
+export function useToggleVisibility() {
+	const { channelId } = useSession();
+	const client = useQueryClient();
+	const queryKey = keys.feed('my-videos', channelId);
 
 	const mutation = useMutation({
-		mutationFn: (videoId: number) => {
-			return toggleVisibilityApi({ channelId, videoId });
+		mutationFn: ({ videoId, visibility }: Change) =>
+			toggleVisibility(
+				{ videoId, channelId: requireChannel(channelId) },
+				visibility,
+			),
+
+		onMutate: async ({ videoId, visibility }) => {
+			await client.cancelQueries({ queryKey });
+
+			const previous = client.getQueryData<Cache>(queryKey);
+			client.setQueryData<Cache>(
+				queryKey,
+				old =>
+					old && {
+						...old,
+						pages: old.pages.map(page => ({
+							...page,
+							items: page.items.map(item =>
+								item.id === videoId ? { ...item, visibility } : item,
+							),
+						})),
+					},
+			);
+			return { previous, queryKey };
 		},
 
-		onMutate: async (videoId: number) => {
-			const queryKey = ['myVideos', channelId, PAGINATION_LIMIT];
-
-			await queryClient.cancelQueries({ queryKey });
-
-			const previousData =
-				queryClient.getQueryData<
-					InfiniteQueryResponse<GetChannelVideosResponse<Video>>
-				>(queryKey);
-
-			queryClient.setQueryData<
-				InfiniteQueryResponse<GetChannelVideosResponse<Video>>
-			>(queryKey, oldData => {
-				if (!oldData?.pages) return oldData;
-
-				return {
-					...oldData,
-					pages: oldData.pages.map(page => {
-						if (page.channelVideos) {
-							return {
-								...page,
-								channelVideos: page.channelVideos.map(video =>
-									video.id === videoId
-										? {
-												...video,
-												visibility:
-													video.visibility === 'public' ? 'private' : 'public',
-										  }
-										: video
-								),
-							};
-						}
-						return page;
-					}),
-				};
-			});
-
-			return { previousData };
+		onError: (_, __, context) => {
+			if (context?.previous)
+				client.setQueryData(context.queryKey, context.previous);
+			toast.error(errors.visibility);
 		},
 
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				queryKey: ['myVideos', channelId, PAGINATION_LIMIT],
-			});
-		},
-
-		onError: (error, videoId, context) => {
-			if (context?.previousData) {
-				queryClient.setQueryData(
-					['myVideos', channelId, PAGINATION_LIMIT],
-					context.previousData
-				);
-			}
-			toast.error('Failed to change visibility. Please try again.');
-		},
+		onSuccess: (_, { videoId, visibility }) =>
+			refreshCatalog(client, {
+				channelId: requireChannel(channelId),
+				videoId,
+				kind: visibility === 'public' ? 'publish' : 'hide',
+			}),
 	});
 
-	return {
-		toggleVisibility: mutation.mutate,
-		...mutation,
-	};
-};
+	return { isPending: mutation.isPending, toggleVisibility: mutation.mutate };
+}
