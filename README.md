@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ViewTube
 
-## Getting Started
+Клиент видеохостинга на Next.js App Router, React и TanStack Query. Нужен совместимый сервер из репозитория `viewtube-backend`. При обновлении выкатывайте обе части вместе.
 
-First, run the development server:
+## Локальный запуск
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Установите зависимости командой `npm ci`. Для новой среды рекомендуется Node.js 22.12+.
+2. Запустите API. По умолчанию клиент обращается к `http://localhost:4200/api`. Для другого адреса задайте `NEXT_PUBLIC_API_URL` в `.env.local` до запуска или сборки.
+3. Выполните `npm run dev` и откройте [ViewTube](http://localhost:3000). Используйте одно имя хоста для API и сайта, чтобы cookie сессии работала в браузере.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Адрес API должен быть доступен браузеру и серверу Next.js. Главная загружает первую страницу рекомендаций на сервере и передаёт её TanStack Query. Общие параметры запроса находятся в `src/entities/video/api/queries.ts`, ключи в `src/shared/api/keys.ts`. При добавлении мутации обновите связанные списки и карточку.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Защищённые страницы проверяют сессию на сервере через `getServerSession`. Next.js должен получать cookie `authToken` на том же хосте, что и API. Данные сессии передаются клиенту через TanStack Query. Для доступа к ним используйте `useSession` из `@/entities/session`. Маршруты находятся в `@/shared/config/routes`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Графики используют UTC. API статистики принимает `granularity=hour` для последних 24 часов и `granularity=day` для календарных дней. В обоих случаях начало интервала включается, конец исключается.
 
-## Learn More
+## Проверки
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run lint` проверяет в том числе направление импортов между слоями и директиву `'use client'` в файлах с вызовами хуков.
+- `npm run format:check` проверяет форматирование. Для автоматического исправления используйте `npm run format`.
+- `npm run typecheck` проверяет типы.
+- `npm test` выполняет тесты Vitest.
+- `npm run build` собирает приложение.
+- `npm run test:e2e` собирает приложение в `.next-e2e`, запускает production-сервер Next.js на порту 3317 и тестовый API на порту 4327. Для первого запуска установите браузер командой `npx playwright install chromium` или используйте уже установленный Chrome через `CHROME_CHANNEL=chrome npm run test:e2e`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+В браузерных тестах Playwright перехватывает клиентские запросы к API. Для запросов с сервера Next.js используется локальная заглушка с тестовыми сессиями. Для проверки SQL, сессий, обработки файлов и прав доступа запустите также `npm test` в репозитории сервера.
