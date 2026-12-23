@@ -7,7 +7,7 @@ import { useGetVideoStats } from '@/features/video/getVideoStats';
 import { HttpError } from '@/shared/api';
 import { loadError } from '@/shared/lib/errors';
 import { useChartTimeRange } from '@/shared/lib/useChartTimeRange';
-import { TimeRangeChart } from '@/shared/ui';
+import { ErrorState, TimeRangeChart } from '@/shared/ui';
 import { useState } from 'react';
 
 const titles = { like: 'Likes', dislike: 'Dislikes', view: 'Views' };
@@ -26,7 +26,7 @@ function MetricChart({
 		now,
 	);
 
-	const { data, isLoading, isError, refetch } = useGetVideoStats({
+	const { data, isLoading, isError, isFetching, refetch } = useGetVideoStats({
 		videoId: video.id,
 		metricType,
 		...interval,
@@ -36,10 +36,11 @@ function MetricChart({
 
 	if (isError || !data)
 		return (
-			<p role='alert'>
-				{loadError(titles[metricType].toLowerCase())}{' '}
-				<button onClick={() => refetch()}>Retry</button>
-			</p>
+			<ErrorState
+				message={loadError(titles[metricType].toLowerCase())}
+				onRetry={() => refetch()}
+				isRetrying={isFetching}
+			/>
 		);
 
 	return (
@@ -58,7 +59,13 @@ function MetricChart({
 }
 
 export function VideoStatsChart({ videoId }: { videoId: number }) {
-	const { data: video, isLoading, error, refetch } = useGetVideo(videoId);
+	const {
+		data: video,
+		isLoading,
+		isFetching,
+		error,
+		refetch,
+	} = useGetVideo(videoId);
 
 	const [now] = useState(() => Date.now());
 
@@ -66,11 +73,13 @@ export function VideoStatsChart({ videoId }: { videoId: number }) {
 
 	if (!video) {
 		if (error instanceof HttpError && error.status === 404)
-			return <p>Video not found.</p>;
+			return <ErrorState message='Video not found.' />;
 		return (
-			<p role='alert'>
-				{loadError('video')} <button onClick={() => refetch()}>Retry</button>
-			</p>
+			<ErrorState
+				message={loadError('video')}
+				onRetry={() => refetch()}
+				isRetrying={isFetching}
+			/>
 		);
 	}
 

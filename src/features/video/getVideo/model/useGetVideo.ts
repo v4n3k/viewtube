@@ -2,7 +2,7 @@
 
 import { useSession } from '@/entities/session';
 import { getVideoById } from '@/entities/video/api';
-import { HttpError, keys } from '@/shared/api';
+import { isResourceUnavailableError, keys } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
 
 export function useGetVideo(videoId: number) {
@@ -20,12 +20,8 @@ export function useGetVideo(videoId: number) {
 	const sessionFailed = viewer.isError && viewer.session === undefined;
 
 	return {
-		data:
-			query.error instanceof HttpError &&
-			[401, 403, 404].includes(query.error.status)
-				? undefined
-				: query.data,
-		channelId: viewer.channelId,
+		data: isResourceUnavailableError(query.error) ? undefined : query.data,
+		isFetching: query.isFetching,
 		isLoading: valid && (viewer.isPending || query.isLoading),
 		isError: sessionFailed || query.isError,
 		error: query.error,

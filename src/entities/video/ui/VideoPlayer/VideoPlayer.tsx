@@ -1,6 +1,7 @@
 'use client';
 
 import { errors } from '@/shared/lib/errors';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import clsx from 'clsx';
 import 'plyr/dist/plyr.css';
 import {
@@ -157,7 +158,7 @@ export function VideoPlayer({
 				controls
 				playsInline
 			/>
-			{failed && <p role='alert'>{errors.playback}</p>}
+			{failed && <ErrorState message={errors.playback} />}
 		</div>
 	);
 }

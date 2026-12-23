@@ -1,7 +1,13 @@
 import { chartInterval } from '@/shared/lib/useChartTimeRange/useChartTimeRange';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient, dehydrate, hydrate } from '@tanstack/react-query';
-import { http, HttpError, keys, nextPage } from '@/shared/api';
+import {
+	http,
+	HttpError,
+	isResourceUnavailableError,
+	keys,
+	nextPage,
+} from '@/shared/api';
 import {
 	feedOptions,
 	recommendations,
@@ -12,6 +18,21 @@ import { formatDuration } from '@/entities/video/lib/formatters';
 import { uploadVideoFormSchema } from '@/features/video/uploadVideo/model/uploadVideoFormSchema';
 
 describe('API', () => {
+	it('distinguishes unavailable resources from transient request failures', () => {
+		for (const status of [401, 403, 404]) {
+			expect(
+				isResourceUnavailableError(new HttpError(status, 'Unavailable')),
+			).toBe(true);
+		}
+		for (const error of [
+			null,
+			new Error('Offline'),
+			new HttpError(400, 'Bad request'),
+			new HttpError(500, 'Server error'),
+		]) {
+			expect(isResourceUnavailableError(error)).toBe(false);
+		}
+	});
 	it('passes query parameters, credentials and abort signal to fetch', async () => {
 		const fetch = vi.fn().mockResolvedValue(Response.json({ items: [] }));
 		vi.stubGlobal('fetch', fetch);
