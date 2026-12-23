@@ -1,7 +1,27 @@
+import { readdirSync } from 'node:fs';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypescript from 'eslint-config-next/typescript';
 const layers = ['shared', 'entities', 'features', 'widgets', 'pages', 'app'];
+// Resolve relative imports and aliases alike. Comment actions and widgets
+// live one level deeper because their parent directories are slice groups.
+const sliceZones = [
+	'src/entities',
+	'src/features',
+	'src/features/comment',
+	'src/widgets',
+	'src/widgets/comment',
+	'src/pages',
+].flatMap(from =>
+	readdirSync(new URL('./' + from, import.meta.url), { withFileTypes: true })
+		.filter(entry => entry.isDirectory())
+		.map(({ name }) => ({
+			target: from + '/' + name,
+			from,
+			except: [name],
+			message: 'Compose independent slices in a higher layer.',
+		})),
+);
 const boundaries = layers.slice(0, -1).map((layer, index) => ({
 	files: ['src/' + layer + '/**/*.{ts,tsx}'],
 	rules: {
@@ -24,6 +44,12 @@ export default defineConfig([
 	...nextVitals,
 	...nextTypescript,
 	...boundaries,
+	{
+		files: ['src/{entities,features,widgets,pages}/**/*.{ts,tsx}'],
+		rules: {
+			'import/no-restricted-paths': ['error', { zones: sliceZones }],
+		},
+	},
 	{
 		files: ['{app,src}/**/*.{ts,tsx}'],
 		rules: {
