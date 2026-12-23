@@ -20,7 +20,7 @@ function useVideoAction<T>(
 ) {
 	const { channelId } = useSession();
 	const client = useQueryClient();
-	
+
 	return useMutation({
 		mutationFn: (value: T) =>
 			action({ channelId: requireChannel(channelId), videoId }, value),
