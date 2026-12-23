@@ -18,6 +18,10 @@
 	padding: var(--spacing-md);
 }
 
+.avatarLink {
+	margin-inline-end: var(--spacing-sm);
+}
+
 .avatar {
 	cursor: pointer;
 }

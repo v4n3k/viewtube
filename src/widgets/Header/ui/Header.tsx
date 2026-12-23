@@ -2,8 +2,8 @@
 
 import { useSession } from '@/entities/session';
 import { useSignOut } from '@/features/auth/signOut/useSignOut';
-import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useGetChannel } from '@/features/channel/getChannel';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useSidebarStore, withViewTransition } from '@/shared/lib';
 import { Avatar, Button, Link, Show } from '@/shared/ui';
 import { useRouter } from 'next/navigation';
@@ -63,43 +63,46 @@ export const Header = () => {
 
 			<SearchBox />
 
-			{channelId && (
-				<div className={styles.right}>
-					<Button onClick={handleUploadVideoClick}>
+			<div className={styles.right}>
+				{channelId && (
+					<>
+						<Button onClick={handleUploadVideoClick}>
+							<GoPlus size={28} />
+							Upload video
+						</Button>
+						<Link
+							className={styles.avatarLink}
+							aria-label='Your channel'
+							href={PATH_GENERATORS.channel(channelId)}
+							hoverEffect='text'
+						>
+							<Avatar
+								className={styles.avatar}
+								src={channel?.avatarUrl || ''}
+								size='lg'
+							/>
+						</Link>
+					</>
+				)}
+				<Show when={!channelId && isAuth}>
+					<Button onClick={handleCreateChannelClick}>
 						<GoPlus size={28} />
-						Upload video
+						Create channel
 					</Button>
-					<Link
-						aria-label='Your channel'
-						href={PATH_GENERATORS.channel(channelId)}
-						hoverEffect='text'
+				</Show>
+				<Show when={!isPending && !isError && !isAuth}>
+					<Button onClick={handleSignInClick}>Sign in</Button>
+				</Show>
+				<Show when={isAuth}>
+					<Button
+						onClick={() => signOut.mutate()}
+						isLoading={signOut.isPending}
+						variant='danger'
 					>
-						<Avatar
-							className={styles.avatar}
-							src={channel?.avatarUrl || ''}
-							size='lg'
-						/>
-					</Link>
-				</div>
-			)}
-			<Show when={!channelId && isAuth}>
-				<Button onClick={handleCreateChannelClick}>
-					<GoPlus size={28} />
-					Create channel
-				</Button>
-			</Show>
-			<Show when={!isPending && !isError && !isAuth}>
-				<Button onClick={handleSignInClick}>Sign in</Button>
-			</Show>
-			<Show when={isAuth}>
-				<Button
-					onClick={() => signOut.mutate()}
-					isLoading={signOut.isPending}
-					background='transparent'
-				>
-					Sign out
-				</Button>
-			</Show>
+						Sign out
+					</Button>
+				</Show>
+			</div>
 		</header>
 	);
 };
