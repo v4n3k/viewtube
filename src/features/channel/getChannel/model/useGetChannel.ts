@@ -21,6 +21,7 @@ export function useGetChannel(
 
 	return {
 		data: query.data,
+		isFetching: query.isFetching,
 		isLoading: valid && (viewer.isPending || query.isLoading),
 		isError: sessionFailed || query.isError,
 		error: query.error,

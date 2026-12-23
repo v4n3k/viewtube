@@ -22,7 +22,7 @@ function useVideoFeed(props: VideoFeedProps) {
 		props.type,
 		props.type === 'videos' ? props.channelId : channelId,
 	);
-	
+
 	return useInfiniteQuery({ ...options, select: flatten });
 }
 
@@ -43,7 +43,7 @@ export function VideoFeed(props: VideoFeedProps) {
 		<InfiniteScroll
 			onFetchMore={fetchNextPage}
 			hasMore={hasNextPage && !isError && !isFetching}
-			isLoading={isFetchingNextPage}
+			isLoading={isFetchingNextPage && !isError}
 		>
 			<DataList
 				dataName='videos'
@@ -52,15 +52,10 @@ export function VideoFeed(props: VideoFeedProps) {
 				isLoading={isLoading}
 				isError={isError}
 				error={error}
+				isRetrying={isFetching}
+				onRetry={() => (isFetchNextPageError ? fetchNextPage() : refetch())}
 				renderItem={item => <VideoCard video={item} />}
 			/>
-			{isError && (
-				<button
-					onClick={() => (isFetchNextPageError ? fetchNextPage() : refetch())}
-				>
-					Retry
-				</button>
-			)}
 		</InfiniteScroll>
 	);
 }

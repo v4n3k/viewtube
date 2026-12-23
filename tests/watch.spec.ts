@@ -149,6 +149,32 @@ test('regular comment and two open reply forms keep separate parents and refresh
 	expect(posted.map(row => row.parentCommentId)).toEqual([null, 45]);
 	expect([...new Set(threads)]).toEqual(['/comments/45/replies']);
 });
+test('channel feed retries from its error message', async ({ page }) => {
+	await mockApi(page);
+	await page.route(
+		'**/api/channels/2/videos?*',
+		route => route.fulfill({ status: 400, json: { error: 'Try later' } }),
+		{ times: 1 },
+	);
+	await page.goto('/channels/2');
+	const error = page
+		.getByRole('alert')
+		.filter({ hasText: 'Could not load videos' });
+	await error.getByRole('button', { name: 'Retry' }).click();
+	await expect(page.getByText(video.title)).toBeVisible();
+	await expect(error).toHaveCount(0);
+});
+
+test('a missing channel has no retry action', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/channels/404');
+	const error = page
+		.getByRole('alert')
+		.filter({ hasText: 'Channel unavailable.' });
+	await expect(error).toBeVisible();
+	await expect(error.getByRole('button')).toHaveCount(0);
+});
+
 test('private page sends guests to sign in', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/upload-video');

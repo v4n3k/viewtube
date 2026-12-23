@@ -22,7 +22,10 @@ export const MyVideosList = ({
 		data,
 		fetchNextPage,
 		hasNextPage,
+		isFetching,
 		isFetchingNextPage,
+		isFetchNextPageError,
+		refetch,
 		isLoading,
 		isError,
 		error,
@@ -31,8 +34,8 @@ export const MyVideosList = ({
 	return (
 		<InfiniteScroll
 			onFetchMore={fetchNextPage}
-			hasMore={hasNextPage && !isError}
-			isLoading={isFetchingNextPage}
+			hasMore={hasNextPage && !isError && !isFetching}
+			isLoading={isFetchingNextPage && !isError}
 		>
 			<DataList
 				dataName='videos'
@@ -41,6 +44,8 @@ export const MyVideosList = ({
 				isLoading={isLoading}
 				isError={isError}
 				error={error}
+				isRetrying={isFetching}
+				onRetry={() => (isFetchNextPageError ? fetchNextPage() : refetch())}
 				layout='verticalList'
 				gap='xl'
 				renderItem={item => (

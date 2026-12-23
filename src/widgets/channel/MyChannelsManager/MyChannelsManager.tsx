@@ -7,7 +7,7 @@ import { MyChannelsList } from '@/entities/channel/ui';
 import { useDeleteChannel } from '@/features/channel/deleteChannel';
 import { useGetMyChannels } from '@/features/channel/getMyChannels';
 import { useSelectChannel } from '@/features/channel/selectChannel';
-import { Button, ConfirmModal, Show } from '@/shared/ui';
+import { Button, ConfirmModal, ErrorState, Show } from '@/shared/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import styles from './MyChannelsManager.module.css';
@@ -23,7 +23,7 @@ export const MyChannelsManager = () => {
 	const { channelId } = useSession();
 	const router = useRouter();
 
-	const { data: myChannels, isError } = useGetMyChannels();
+	const { data: myChannels, isError, isFetching, refetch } = useGetMyChannels();
 	const { deleteChannel } = useDeleteChannel();
 	const { selectChannel, isPending: isSelecting } = useSelectChannel();
 
@@ -49,7 +49,14 @@ export const MyChannelsManager = () => {
 		setChannelIdToDelete(null);
 	};
 
-	if (isError) return <p>{loadError('channels')}</p>;
+	if (isError)
+		return (
+			<ErrorState
+				message={loadError('channels')}
+				onRetry={() => refetch()}
+				isRetrying={isFetching}
+			/>
+		);
 	if (!myChannels) return <p>Loading channels…</p>;
 
 	return (

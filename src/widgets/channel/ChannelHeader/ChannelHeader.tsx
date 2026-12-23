@@ -12,6 +12,7 @@ import {
 	Button,
 	CircularLoader,
 	Divider,
+	ErrorState,
 	ExpandableText,
 	Show,
 } from '@/shared/ui';
@@ -34,6 +35,7 @@ export const ChannelHeader = ({
 	const {
 		data: channel,
 		isLoading,
+		isFetching,
 		isError,
 		error,
 		refetch,
@@ -45,12 +47,14 @@ export const ChannelHeader = ({
 		!(error instanceof HttpError && error.status === 404)
 	)
 		return (
-			<p role='alert'>
-				{loadError('channel')} <button onClick={() => refetch()}>Retry</button>
-			</p>
+			<ErrorState
+				message={loadError('channel')}
+				onRetry={() => refetch()}
+				isRetrying={isFetching}
+			/>
 		);
 	if (!channel && !isLoading)
-		return <p role='alert'>{errors.channelUnavailable}</p>;
+		return <ErrorState message={errors.channelUnavailable} />;
 
 	if (!channel || isLoading) {
 		return <CircularLoader onFullScreen />;
