@@ -1,7 +1,9 @@
 import { loadError } from '@/shared/lib/errors';
-import { CircularLoader, Show } from '@/shared/ui';
 import clsx from 'clsx';
 import { Fragment, ReactNode } from 'react';
+import { CircularLoader } from '../CircularLoader';
+import { ErrorState } from '../ErrorState';
+import { Show } from '../helpers';
 import styles from './DataList.module.css';
 
 type Identifiable = {
@@ -14,6 +16,8 @@ export interface DataListProps<T extends Identifiable> {
 	isLoading?: boolean;
 	isError?: boolean;
 	error?: Error | null;
+	onRetry?: () => void;
+	isRetrying?: boolean;
 	layout?: 'grid' | 'verticalList';
 	gap?: 'lg' | 'xl';
 	renderItem: (item: T) => ReactNode;
@@ -28,6 +32,8 @@ export const DataList = <T extends Identifiable>({
 	isLoading,
 	isError,
 	error,
+	onRetry,
+	isRetrying,
 	layout = 'grid',
 	gap = 'lg',
 	renderItem,
@@ -48,14 +54,8 @@ export const DataList = <T extends Identifiable>({
 				<CircularLoader paddingY='60px' />
 			</Show>
 
-			<Show when={isError}>
-				<span className={styles.errorMessage}>
-					{loadError(dataName, error)}
-				</span>
-			</Show>
-
 			<Show when={isEmpty}>
-				<span className={styles.errorMessage}>{displayEmptyMessage}</span>
+				<span className={styles.emptyMessage}>{displayEmptyMessage}</span>
 			</Show>
 
 			<Show when={items?.length}>
@@ -65,6 +65,14 @@ export const DataList = <T extends Identifiable>({
 					))}
 				</ul>
 			</Show>
+
+			{isError && (
+				<ErrorState
+					message={loadError(dataName, error)}
+					onRetry={onRetry}
+					isRetrying={isRetrying}
+				/>
+			)}
 		</section>
 	);
 };
