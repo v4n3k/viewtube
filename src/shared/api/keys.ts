@@ -21,9 +21,11 @@ export const keys = {
 			? (['channel', channelId] as const)
 			: (['channel', channelId, viewer] as const),
 	myChannels: (userId: number | null) => ['myChannels', userId] as const,
-	comments: (videoId: number) =>
-		['comments', videoId, PAGINATION_LIMIT] as const,
-	replies: (commentId: number) => ['replies', commentId] as const,
+	comments: (videoId: number) => ['comments', videoId] as const,
+	commentList: (videoId: number) =>
+		['comments', videoId, 'list', PAGINATION_LIMIT] as const,
+	replies: (videoId: number, commentId: number) =>
+		['comments', videoId, 'replies', commentId] as const,
 	stats: (videoId: number, ...filters: string[]) =>
 		['stats', videoId, ...filters] as const,
 };

@@ -1,1 +1,0 @@
-export { useGetComments } from './useGetComments';

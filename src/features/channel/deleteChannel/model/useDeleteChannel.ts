@@ -3,7 +3,6 @@
 import { errors } from '@/shared/lib/errors';
 import { deleteChannel as deleteChannelApi } from '@/entities/channel/api';
 import type { VideoCardDTO, VideoDetailsDTO } from '@/entities/video/model';
-import type { Reply } from '@/entities/comment/model';
 import { keys, type PaginatedResponse } from '@/shared/api';
 import {
 	type InfiniteData,
@@ -44,10 +43,6 @@ function affectedByDeletion(query: Query, channelId: number) {
 		case 'stats':
 			// Aggregate counts can change even when a deleted reply or reaction isn't cached.
 			return true;
-		case 'replies':
-			return !!(data as Reply[] | undefined)?.some(
-				reply => reply.channel.id === channelId,
-			);
 		default:
 			return false;
 	}

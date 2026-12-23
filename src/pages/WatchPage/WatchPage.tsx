@@ -41,7 +41,7 @@ export function WatchPage({ videoId }: { videoId: number }) {
 				key={video.id}
 				videoId={video.id}
 				allowComments={video.allowComments}
-				canReply={channelId !== null}
+				canComment={channelId !== null}
 			/>
 		</div>
 	);

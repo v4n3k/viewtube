@@ -49,10 +49,12 @@ async function mockApi(page: Page, viewer: number | null = null) {
 		videoId: 17,
 		text: 'Thread ' + id,
 		createdAt: video.createdAt,
-		repliesCount: 1,
+		parentCommentId: null,
+		repliesCount: id === 45 ? 1 : 0,
 	}));
 	const posted: { parentCommentId: number | null; text: string }[] = [];
 	const threads: string[] = [];
+	const commentPages: string[] = [];
 	let liked = false;
 	await page.route('**/test.webm', route => route.fulfill({ status: 204 }));
 	await page.route('http://127.0.0.1:4327/api/**', async route => {
@@ -77,31 +79,51 @@ async function mockApi(page: Page, viewer: number | null = null) {
 		}
 		if (path === '/channels/2' || path === '/channels/6') return json(channel);
 		if (path === '/channels/2/videos') return json(list([video]));
-		if (path === '/comments/17')
+		if (path === '/comments/17') {
+			commentPages.push(req.url());
 			return json(
 				list([
-					...comments,
 					...posted
 						.filter(p => !p.parentCommentId)
-						.map((p, i) => ({ ...comments[0], ...p, id: 100 + i })),
+						.map((p, i) => ({ ...comments[1], ...p, id: 100 + i })),
+					...comments,
 				]),
 			);
+		}
 		if (path === '/comments') {
-			posted.push(req.postDataJSON());
-			return json({ id: 101 });
+			const body = req.postDataJSON();
+			posted.push(body);
+			const parent = comments.find(item => item.id === body.parentCommentId);
+			if (parent) parent.repliesCount++;
+			return json({
+				id: 100 + posted.length,
+				parentRepliesCount: parent?.repliesCount,
+			});
 		}
 		if (path.endsWith('/replies')) {
 			threads.push(path);
 			const id = Number(path.split('/')[2]);
 			return json(
-				posted
-					.filter(p => p.parentCommentId === id)
-					.map((p, i) => ({ ...comments[0], ...p, id: 120 + i })),
+				list([
+					...posted
+						.filter(p => p.parentCommentId === id)
+						.map((p, i) => ({ ...comments[0], ...p, id: 120 + i })),
+					...(id === 45
+						? [
+								{
+									...comments[0],
+									id: 90,
+									parentCommentId: id,
+									text: 'Original reply',
+								},
+							]
+						: []),
+				]),
 			);
 		}
 		return route.fulfill({ status: 404, json: { error: 'Missing' } });
 	});
-	return { posted, threads };
+	return { posted, threads, commentPages };
 }
 
 test('a guest sees public video and channel without a local channel', async ({
@@ -129,7 +151,7 @@ test('unavailable video exits loading state', async ({ page }) => {
 test('regular comment and two open reply forms keep separate parents and refresh', async ({
 	page,
 }) => {
-	const { threads, posted } = await mockApi(page, 6);
+	const { threads, posted, commentPages } = await mockApi(page, 6);
 	await page.goto('/videos/17');
 	await expect(page.getByText('Thread 70')).toBeVisible();
 	expect(threads).toEqual([]);
@@ -140,15 +162,130 @@ test('regular comment and two open reply forms keep separate parents and refresh
 			.getByRole('button', { name: 'Reply', exact: true })
 			.click();
 	}
+	await page.getByPlaceholder('Add reply...').last().fill('Second draft');
 	await page.getByPlaceholder('Add comment...').fill('Main comment');
 	await page.getByRole('button', { name: 'Comment', exact: true }).click();
 	await expect(page.getByText('Main comment', { exact: true })).toBeVisible();
 	await page.getByPlaceholder('Add reply...').first().fill('Reply to first');
 	await page.getByPlaceholder('Add reply...').first().press('Enter');
 	await expect(page.getByText('Reply to first', { exact: true })).toBeVisible();
+	await expect(page.getByPlaceholder('Add reply...')).toHaveValue(
+		'Second draft',
+	);
+	await expect(page.getByRole('button', { name: '2 replies' })).toHaveAttribute(
+		'aria-expanded',
+		'true',
+	);
+	expect(commentPages).toHaveLength(2);
 	expect(posted.map(row => row.parentCommentId)).toEqual([null, 45]);
 	expect([...new Set(threads)]).toEqual(['/comments/45/replies']);
 });
+test('first reply opens its thread and failed submissions preserve the draft', async ({
+	page,
+}) => {
+	const { posted, commentPages, threads } = await mockApi(page, 6);
+	await page.route(
+		'**/api/comments',
+		route => route.fulfill({ status: 400, json: { error: 'Cannot post' } }),
+		{ times: 1 },
+	);
+	await page.goto('/videos/17');
+	const thread = page.locator('li').filter({ hasText: 'Thread 70' });
+	await thread.getByRole('button', { name: 'Reply', exact: true }).click();
+	const input = thread.getByPlaceholder('Add reply...');
+	await expect(input).toBeFocused();
+	await expect(input).toHaveAttribute('maxlength', '5000');
+	await input.fill('   ');
+	await expect(
+		thread.getByRole('button', { name: 'Reply', exact: true }),
+	).toBeDisabled();
+	await input.fill('  First reply  ');
+	await input.press('Enter');
+	await expect(page.getByText('Cannot post')).toBeVisible();
+	await expect(input).toHaveValue('  First reply  ');
+	await input.press('Enter');
+	await expect(thread.getByText('First reply', { exact: true })).toBeVisible();
+	await expect(thread.getByRole('button', { name: '1 reply' })).toHaveAttribute(
+		'aria-expanded',
+		'true',
+	);
+	await expect(input).toHaveCount(0);
+	expect(posted).toEqual([
+		{ videoId: 17, channelId: 6, parentCommentId: 70, text: 'First reply' },
+	]);
+	expect(commentPages).toHaveLength(1);
+	expect(threads).toEqual(['/comments/70/replies']);
+});
+
+test('posting while replies are loading replaces the stale request and locks the form', async ({
+	page,
+}) => {
+	const { posted } = await mockApi(page, 6);
+	let releasePost!: () => void;
+	const pending = new Promise<void>(resolve => {
+		releasePost = resolve;
+	});
+	await page.route('**/api/comments', async route => {
+		await pending;
+		await route.fallback();
+	});
+	let releaseOldRequest!: () => void;
+	const stale = new Promise<void>(resolve => {
+		releaseOldRequest = resolve;
+	});
+	let loading = false;
+	await page.route(
+		'**/api/comments/45/replies?*',
+		async route => {
+			loading = true;
+			await stale;
+			await route.fulfill({ json: list([]) });
+		},
+		{ times: 1 },
+	);
+	await page.goto('/videos/17');
+	const thread = page.locator('li').filter({ hasText: 'Thread 45' });
+	await thread.getByRole('button', { name: '1 reply' }).click();
+	await expect.poll(() => loading).toBe(true);
+	await thread.getByRole('button', { name: 'Reply', exact: true }).click();
+	const input = thread.getByPlaceholder('Add reply...');
+	await input.fill('New reply');
+	await input.press('Enter');
+	await expect(input).toBeDisabled();
+	await expect(thread.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+	releasePost();
+	try {
+		await expect(thread.getByText('New reply', { exact: true })).toBeVisible();
+	} finally {
+		releaseOldRequest();
+	}
+	expect(posted).toHaveLength(1);
+});
+
+test('retrying a failed comments request can reveal an empty list', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let attempts = 0;
+	await page.route('**/api/comments/17?*', route => {
+		attempts++;
+		return attempts === 1
+			? route.fulfill({ status: 400, json: { error: 'Try later' } })
+			: route.fulfill({ json: list([]) });
+	});
+	await page.goto('/videos/17');
+	const comments = page.getByRole('region', { name: 'Comments' });
+	const error = comments.getByRole('alert');
+	await expect(error).toContainText('Could not load comments');
+	await expect(comments.getByText('No comments yet.')).toHaveCount(0);
+	await error.getByRole('button', { name: 'Retry' }).click();
+	await expect(comments.getByText('No comments yet.')).toBeVisible();
+	await expect(comments.getByRole('list')).toHaveCount(0);
+	await expect(comments.getByPlaceholder('Add comment...')).toBeVisible();
+	await expect(error).toHaveCount(0);
+	expect(attempts).toBe(2);
+});
+
 test('channel feed retries from its error message', async ({ page }) => {
 	await mockApi(page);
 	await page.route(
@@ -175,6 +312,108 @@ test('a missing channel has no retry action', async ({ page }) => {
 	await expect(error.getByRole('button')).toHaveCount(0);
 });
 
+test('disabled comments load no threads or forms', async ({ page }) => {
+	const { commentPages, threads } = await mockApi(page, 6);
+	await page.route('**/api/videos/17', route =>
+		route.fulfill({ json: { ...video, allowComments: false } }),
+	);
+	await page.goto('/videos/17');
+	await expect(page.getByText('Comments disabled')).toBeVisible();
+	await expect(page.getByPlaceholder('Add comment...')).toHaveCount(0);
+	expect(commentPages).toEqual([]);
+	expect(threads).toEqual([]);
+});
+
+test('replies load by page on demand and retry without removing the first page', async ({
+	page,
+}) => {
+	await mockApi(page);
+	const pages: string[] = [];
+	await page.route('**/api/comments/45/replies?*', route => {
+		const params = new URL(route.request().url()).searchParams;
+		const currentPage = Number(params.get('page'));
+		pages.push(params.toString());
+		if (pages.length === 2)
+			return route.fulfill({ status: 400, json: { error: 'Try later' } });
+		const items = Array.from(
+			{ length: currentPage === 1 ? 10 : 1 },
+			(_, i) => ({
+				id: 100 * currentPage + i,
+				videoId: 17,
+				channel,
+				parentCommentId: 45,
+				text: 'Response ' + (100 * currentPage + i),
+				createdAt: video.createdAt,
+			}),
+		);
+		return route.fulfill({
+			json: { items, currentPage, totalPages: 2, totalItems: 11 },
+		});
+	});
+	await page.goto('/videos/17');
+	await page.getByRole('button', { name: '1 reply' }).click();
+	const more = page.getByRole('button', { name: 'Show more replies' });
+	await more.click();
+	const error = page.getByRole('alert').filter({ hasText: 'Try later' });
+	await expect(error).toBeVisible();
+	await expect(page.getByText('Response 100')).toBeVisible();
+	await error.getByRole('button', { name: 'Retry' }).click();
+	await expect(page.getByText('Response 200')).toBeVisible();
+	await expect(more).toHaveCount(0);
+	expect(pages).toEqual([
+		'page=1&limit=10',
+		'page=2&limit=10',
+		'page=2&limit=10',
+	]);
+});
+
+test('a failed next page keeps the existing thread and its draft mounted', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let fail = true;
+	await page.route('**/api/comments/17?*', route => {
+		const currentPage = Number(
+			new URL(route.request().url()).searchParams.get('page'),
+		);
+		if (currentPage === 2 && fail) {
+			fail = false;
+			return route.fulfill({
+				status: 400,
+				json: { error: 'Page unavailable' },
+			});
+		}
+		const items = Array.from(
+			{ length: currentPage === 1 ? 30 : 1 },
+			(_, i) => ({
+				id: currentPage * 100 + i,
+				videoId: 17,
+				channel,
+				parentCommentId: null,
+				text: 'Comment ' + (currentPage * 100 + i),
+				repliesCount: 0,
+				createdAt: video.createdAt,
+			}),
+		);
+		return route.fulfill({
+			json: { items, currentPage, totalPages: 2, totalItems: 31 },
+		});
+	});
+	await page.goto('/videos/17');
+	await page
+		.getByRole('button', { name: 'Reply', exact: true })
+		.first()
+		.click();
+	const input = page.getByPlaceholder('Add reply...');
+	await input.fill('Unsaved draft');
+	await page.getByText('Comment 129').scrollIntoViewIfNeeded();
+	const error = page.getByRole('alert').filter({ hasText: 'Page unavailable' });
+	await expect(error).toBeVisible();
+	await expect(input).toHaveValue('Unsaved draft');
+	await error.getByRole('button', { name: 'Retry' }).click();
+	await expect(page.getByText('Comment 200')).toBeVisible();
+	await expect(input).toHaveValue('Unsaved draft');
+});
 test('private page sends guests to sign in', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/upload-video');

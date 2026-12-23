@@ -1,7 +1,1 @@
-export type {
-	Comment,
-	CreateCommentParams,
-	GetCommentsParams,
-	GetCommentsResponse,
-	Reply,
-} from './types';
+export type { Comment, CreateCommentParams, Reply, RootComment } from './types';

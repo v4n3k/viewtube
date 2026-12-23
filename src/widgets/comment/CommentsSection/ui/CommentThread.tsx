@@ -1,20 +1,19 @@
 'use client';
 
-import type { Comment } from '@/entities/comment/model';
-import { CommentItem } from '@/entities/comment/ui';
+import { CommentItem, type RootComment } from '@/entities/comment';
+import { CreateCommentForm } from '@/features/comment/createComment';
 import { Button } from '@/shared/ui';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
 import { useState } from 'react';
-import { CreateReplyForm } from '../../../createReply';
-import { RepliesList } from '../../../getRepliesToComment';
+import { RepliesList } from './RepliesList';
 import styles from './CommentThread.module.css';
 
 export function CommentThread({
 	comment,
-	canReply,
+	canComment,
 }: {
-	comment: Comment;
-	canReply: boolean;
+	comment: RootComment;
+	canComment: boolean;
 }) {
 	const [isReplying, setReplying] = useState(false);
 	const [expanded, setExpanded] = useState(false);
@@ -23,7 +22,7 @@ export function CommentThread({
 	return (
 		<CommentItem comment={comment}>
 			<div className={styles.actions}>
-				{canReply && (
+				{canComment && !isReplying && (
 					<Button
 						className={styles.replyButton}
 						onClick={() => setReplying(true)}
@@ -43,11 +42,13 @@ export function CommentThread({
 					</Button>
 				)}
 			</div>
-			{expanded && <RepliesList commentId={id} />}
-			{canReply && isReplying && (
-				<CreateReplyForm
+			{expanded && repliesCount > 0 && (
+				<RepliesList videoId={videoId} commentId={id} />
+			)}
+			{canComment && isReplying && (
+				<CreateCommentForm
 					videoId={videoId}
-					commentId={id}
+					parentCommentId={id}
 					onCancel={() => setReplying(false)}
 					onSuccess={() => {
 						setReplying(false);

@@ -10,6 +10,10 @@
 	align-items: flex-start;
 }
 
+.content {
+	min-width: 0;
+}
+
 .header {
 	display: flex;
 	align-items: center;

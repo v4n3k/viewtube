@@ -1,1 +1,2 @@
-export { createComment, getComments, getRepliesToComment } from './comment';
+export { createComment } from './comment';
+export { commentsOptions, repliesOptions, updateRepliesCount } from './queries';

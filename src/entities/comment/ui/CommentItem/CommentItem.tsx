@@ -10,14 +10,14 @@ export function CommentItem({
 	children,
 }: {
 	comment: Comment;
-	children: ReactNode;
+	children?: ReactNode;
 }) {
 	const { channel, createdAt, text } = comment;
 	return (
 		<li className={styles.commentItem}>
 			<div className={styles.container}>
 				<Link href={PATH_GENERATORS.channel(channel.id)} hoverEffect='text'>
-					<Avatar src={channel.avatarUrl} size='lg' />
+					<Avatar src={channel.avatarUrl ?? ''} alt={channel.name} size='lg' />
 				</Link>
 
 				<div className={styles.content}>
