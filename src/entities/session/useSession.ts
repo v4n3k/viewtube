@@ -20,6 +20,9 @@ export function useSession() {
 		get isPending() {
 			return query.isPending;
 		},
+		get isFetching() {
+			return query.isFetching;
+		},
 		get isError() {
 			return query.isError;
 		},

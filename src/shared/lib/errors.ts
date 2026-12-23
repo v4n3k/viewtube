@@ -10,6 +10,7 @@ export const errors = {
 	visibility: 'Failed to change visibility',
 	videoUnavailable: 'Video unavailable.',
 	channelUnavailable: 'Channel unavailable.',
+	sessionCheck: 'Unable to check your session.',
 	sessionRefresh: 'Unable to refresh your session.',
 	playback:
 		'This video could not be played. Try reloading the page or using another browser.',

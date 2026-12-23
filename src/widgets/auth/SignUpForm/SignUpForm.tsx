@@ -8,7 +8,7 @@ import {
 	signUpSchema,
 	useSignUp,
 } from '@/features/auth/signUp';
-import { FormContainer, FormFieldConfig, Link } from '@/shared/ui';
+import { ErrorState, FormContainer, FormFieldConfig, Link } from '@/shared/ui';
 
 const initialFormState: SignUpCredentials = {
 	login: '',
@@ -52,9 +52,7 @@ export const SignUpForm = () => {
 	if (signup.isSuccess && login.isError)
 		return (
 			<section>
-				<p role='alert'>
-					Your account was created, but automatic sign-in failed.
-				</p>
+				<ErrorState message='Your account was created, but automatic sign-in failed.' />
 				<Link href={PATH_GENERATORS.signIn()}>Sign in</Link>
 			</section>
 		);

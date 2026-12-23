@@ -3,7 +3,7 @@
 import { useSession } from '@/entities/session';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { errors } from '@/shared/lib/errors';
-import { CircularLoader } from '@/shared/ui';
+import { CircularLoader, ErrorState } from '@/shared/ui';
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, type ReactNode } from 'react';
 
@@ -14,7 +14,7 @@ export function SessionGuard({
 	children: ReactNode;
 	needsChannel: boolean;
 }) {
-	const { session, isError, refetch } = useSession();
+	const { session, isError, isFetching, refetch } = useSession();
 	const router = useRouter();
 
 	const target =
@@ -29,18 +29,27 @@ export function SessionGuard({
 	}, [router, target]);
 
 	if (session === undefined && isError) {
-		return <button onClick={() => refetch()}>Retry session check</button>;
+		return (
+			<ErrorState
+				message={errors.sessionCheck}
+				retryLabel='Retry session check'
+				onRetry={() => refetch()}
+				isRetrying={isFetching}
+			/>
+		);
 	}
 
 	if (!session || target) return <CircularLoader />;
-	
+
 	return (
 		<>
 			{isError && (
-				<p role='status'>
-					{errors.sessionRefresh}{' '}
-					<button onClick={() => refetch()}>Retry</button>
-				</p>
+				<ErrorState
+					role='status'
+					message={errors.sessionRefresh}
+					onRetry={() => refetch()}
+					isRetrying={isFetching}
+				/>
 			)}
 			<Fragment key={session.userId}>{children}</Fragment>
 		</>
