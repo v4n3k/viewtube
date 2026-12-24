@@ -292,6 +292,157 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		await expect(card.getByText('10 views')).toHaveCSS('color', meta);
 	});
 }
+
+async function openAmbientVideo(
+	page: Page,
+	reducedMotion: 'reduce' | 'no-preference' = 'no-preference',
+) {
+	await page.emulateMedia({
+		colorScheme: 'dark',
+		reducedMotion,
+	});
+	await mockApi(page);
+	await page.route('**/api/videos/17', route =>
+		route.fulfill({ json: { ...video, previewUrl: '/poster.svg' } }),
+	);
+	await page.route('**/poster.svg', route =>
+		route.fulfill({
+			contentType: 'image/svg+xml',
+			body: `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360">
+			<linearGradient id="colors" x2="95%" y2="50%">
+				<stop stop-color="#f8a240"/><stop offset="0.5" stop-color="#2ababa"/>
+				<stop offset="1" stop-color="#3037fe"/>
+			</linearGradient>
+			<rect width="100%" height="100%" fill="url(#colors)"/>
+		</svg>`,
+		}),
+	);
+	// A short, silent clip with an orange first half and a blue second half.
+	await page.route('**/test.webm', route =>
+		route.fulfill({
+			path: 'tests/fixtures/ambient.webm',
+			contentType: 'video/webm',
+		}),
+	);
+	await page.route('**/plyr.svg', route =>
+		route.fulfill({ path: 'node_modules/plyr/dist/plyr.svg' }),
+	);
+	await page.goto('/videos/17');
+	return {
+		toggle: page.getByRole('button', { name: 'Ambient mode' }),
+		glow: page.locator('canvas'),
+		player: page.locator('video'),
+	};
+}
+
+test('ambient mode follows the video and remembers the toggle', async ({
+	page,
+}) => {
+	const { toggle, glow, player } = await openAmbientVideo(page);
+	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('main').locator('canvas')).toHaveCount(0);
+	await expect(page.getByRole('banner')).toHaveCSS(
+		'background-color',
+		/^rgba\(/,
+	);
+	const color = (x = 32, y = 18) =>
+		glow.evaluate(
+			(canvas: HTMLCanvasElement, { x, y }) => {
+				const [red, , blue] = canvas
+					.getContext('2d')!
+					.getImageData(x, y, 1, 1).data;
+				return red - blue;
+			},
+			{ x, y },
+		);
+	// Opposite corners of the diagonal gradient should cast different colors.
+	await expect.poll(() => color(1, 1)).toBeGreaterThan(100);
+	await expect.poll(() => color(62, 34)).toBeLessThan(-100);
+	await player.evaluate((el: HTMLVideoElement) => el.play());
+	await expect.poll(color).toBeGreaterThan(150);
+	await expect.poll(color).toBeLessThan(-80);
+	await player.evaluate((el: HTMLVideoElement) => el.pause());
+	await player.evaluate((el: HTMLVideoElement) => {
+		el.currentTime = 0.5;
+	});
+	await expect.poll(color).toBeGreaterThan(150);
+	await toggle.click();
+	await expect(glow).toHaveCount(0);
+	await page.reload();
+	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	await toggle.click();
+	await expect(glow).toBeVisible();
+	await page.getByText('Dark mode').click();
+	await expect(glow).toHaveCount(0);
+	await expect(toggle).toHaveCount(0);
+	await page.getByText('Dark mode').click();
+	await expect(glow).toBeVisible();
+	await page.getByRole('link', { name: 'Home' }).click();
+	await expect(glow).toHaveCount(0);
+	await expect(page.getByRole('banner')).toHaveCSS(
+		'background-color',
+		'rgb(0, 0, 0)',
+	);
+	expect(await page.pageErrors()).toEqual([]);
+});
+
+test('ambient layer stays aligned while scrolling and resizing the player', async ({
+	page,
+}) => {
+	const { glow, player } = await openAmbientVideo(page);
+	await expect(glow).toBeVisible();
+	const offset = () =>
+		glow.evaluate(canvas => {
+			const a = canvas.getBoundingClientRect();
+			const b = document.querySelector('video')!.getBoundingClientRect();
+			return Math.round(
+				Math.hypot(
+					a.x + a.width / 2 - b.x - b.width / 2,
+					a.y + a.height / 2 - b.y - b.height / 2,
+				),
+			);
+		});
+	await expect.poll(offset).toBe(0);
+	await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+	await expect
+		.poll(() => player.evaluate(el => el.getBoundingClientRect().left))
+		.toBeLessThan(150);
+	await expect.poll(offset).toBe(0);
+	const scrollTo = (top: number) =>
+		page
+			.getByRole('main')
+			.evaluate((el, top) => el.parentElement!.scrollTo(0, top), top);
+	await scrollTo(140);
+	await expect
+		.poll(() => player.evaluate(el => el.getBoundingClientRect().top))
+		.toBeLessThan(0);
+	await expect.poll(offset).toBe(0);
+	await page.setViewportSize({ width: 1024, height: 330 });
+	await scrollTo(1000);
+	await expect(glow).toBeHidden();
+	await scrollTo(0);
+	await page.setViewportSize({ width: 375, height: 720 });
+	await expect(glow).toBeVisible();
+	await expect.poll(offset).toBe(0);
+	await page.locator('[data-plyr="fullscreen"]').click();
+	await expect(glow).toHaveCount(0);
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(glow).toBeVisible();
+});
+
+test('mobile viewers with reduced motion can opt into ambient mode', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	const { toggle, glow } = await openAmbientVideo(page, 'reduce');
+	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	await expect(glow).toHaveCount(0);
+	await toggle.click();
+	await expect(glow).toBeVisible();
+	await expect(page.locator('[data-plyr="fullscreen"]')).toBeInViewport();
+	await expect(page.getByRole('slider', { name: 'Volume' })).toBeVisible();
+});
+
 test('unavailable video exits loading state', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/videos/404');

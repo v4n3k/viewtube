@@ -11,6 +11,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { AmbientMode } from './AmbientMode';
 import styles from './VideoPlayer.module.css';
 
 interface VideoPlayerProps {
@@ -37,6 +38,9 @@ export function VideoPlayer({
 	renewSource,
 }: VideoPlayerProps) {
 	const videoRef = useRef<HTMLVideoElement>(null);
+	const [ambientControl, setAmbientControl] = useState<HTMLElement | null>(
+		null,
+	);
 	const [source, setSource] = useState(src);
 	const [failed, setFailed] = useState(false);
 	const failedSource = useRef<string | null>(null);
@@ -127,6 +131,18 @@ export function VideoPlayer({
 						'settings',
 					],
 				});
+				const { buttons, controls } = player.elements;
+				if (controls) {
+					const slot = document.createElement('span');
+					slot.style.display = 'contents';
+					controls.insertBefore(
+						slot,
+						buttons.pip ?? buttons.fullscreen ?? null,
+					);
+					setAmbientControl(slot);
+					player.on('enterfullscreen', () => setAmbientControl(null));
+					player.on('exitfullscreen', () => setAmbientControl(slot));
+				}
 				if (video.error) void recover(video);
 			})
 			.catch(() => {
@@ -158,6 +174,13 @@ export function VideoPlayer({
 				controls
 				playsInline
 			/>
+			{ambientControl && !failed && (
+				<AmbientMode
+					control={ambientControl}
+					videoRef={videoRef}
+					previewUrl={previewUrl}
+				/>
+			)}
 			{failed && <ErrorState message={errors.playback} />}
 		</div>
 	);

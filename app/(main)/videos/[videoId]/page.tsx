@@ -6,5 +6,6 @@ export default async function Page({
 	params: Promise<{ videoId: string }>;
 }) {
 	const id = Number((await params).videoId);
+
 	return <WatchPage videoId={id} />;
 }

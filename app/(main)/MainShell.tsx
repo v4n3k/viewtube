@@ -1,18 +1,28 @@
 'use client';
 
+import { AmbientLayerContext } from '@/entities/video/ui/VideoPlayer/AmbientLayerContext';
 import { ScrollRestoration } from '@/shared/ui/ScrollRestoration';
 import { Header } from '@/widgets/Header';
 import { Sidebar } from '@/widgets/Sidebar';
+import { useState } from 'react';
 import styles from './layout.module.css';
 
 const MainShell = ({ children }: Readonly<{ children: React.ReactNode }>) => {
+	const [ambientLayer, setAmbientLayer] = useState<HTMLDivElement | null>(null);
+	const [container, setContainer] = useState<HTMLDivElement | null>(null);
+
 	return (
 		<div className={styles.layout}>
+			<div ref={setAmbientLayer} className={styles.ambientLayer} aria-hidden />
 			<Header />
-			<div className={styles.container}>
+			<div className={styles.container} ref={setContainer}>
 				<Sidebar />
 				<ScrollRestoration className={styles.mainScroll}>
-					<main className={styles.main}>{children}</main>
+					<main className={styles.main}>
+						<AmbientLayerContext value={{ layer: ambientLayer, container }}>
+							{children}
+						</AmbientLayerContext>
+					</main>
 				</ScrollRestoration>
 			</div>
 		</div>

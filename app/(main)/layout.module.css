@@ -5,6 +5,21 @@
 	width: 100%;
 }
 
+.ambientLayer {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: clip;
+	pointer-events: none;
+}
+
+.layout:has(> .ambientLayer > canvas) {
+	position: relative;
+	isolation: isolate;
+	background-color: #10111b;
+	--header-background: linear-gradient(rgb(16 17 27 / 55%), transparent);
+}
+
 .container {
 	display: flex;
 	align-items: flex-start;
