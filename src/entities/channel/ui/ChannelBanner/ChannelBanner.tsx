@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { MediaImage } from '@/shared/ui';
 import styles from './ChannelBanner.module.css';
 
 interface ChannelBannerProps {
@@ -7,11 +7,11 @@ interface ChannelBannerProps {
 
 export const ChannelBanner = ({ url }: ChannelBannerProps) => {
 	return (
-		<Image
+		<MediaImage
 			width={1200}
 			height={204}
 			style={{ height: 'auto' }}
-			unoptimized
+			sizes='100vw'
 			className={styles.channelBanner}
 			src={url}
 			alt='Channel banner'

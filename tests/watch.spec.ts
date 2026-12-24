@@ -127,6 +127,29 @@ async function mockApi(page: Page, viewer: number | null = null) {
 	return { posted, threads, commentPages };
 }
 
+test('cached public previews stop being served after hiding a video', async ({
+	request,
+}) => {
+	const preview = '/media/previews/17';
+	const optimizer = `/_next/image?url=${encodeURIComponent(preview)}&w=640&q=75`;
+	const response = await request.get(optimizer, {
+		headers: { Accept: 'image/webp' },
+	});
+	expect(response.status()).toBe(200);
+	expect(response.headers()['content-type']).toBe('image/webp');
+	const source = 'http://127.0.0.1:4327/api' + preview;
+	await request.patch(source);
+	try {
+		expect((await request.get(preview)).status()).toBe(404);
+		const hidden = await request.get(optimizer, {
+			headers: { Accept: 'image/webp' },
+		});
+		expect(hidden.status()).toBe(404);
+	} finally {
+		await request.patch(source);
+	}
+});
+
 test('a guest sees public video and channel without a local channel', async ({
 	page,
 }) => {

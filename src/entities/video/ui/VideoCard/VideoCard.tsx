@@ -1,13 +1,12 @@
 'use client';
 
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { Avatar, Link } from '@/shared/ui';
+import { Avatar, Link, MediaImage } from '@/shared/ui';
 import NextLink from 'next/link';
 import { memo, type CSSProperties } from 'react';
 import { formatDateAgo } from '@/shared/lib/format';
 import { formatDuration, formatViews } from '../../lib';
 import { VideoCardDTO } from '../../model';
-import Image from 'next/image';
 import styles from './VideoCard.module.css';
 
 interface VideoCardProps {
@@ -25,10 +24,9 @@ export const VideoCard = memo(function VideoCard({ video }: VideoCardProps) {
 		>
 			<span aria-hidden className={styles.tint} />
 			<div className={styles.previewContainer}>
-				<Image
-					unoptimized
+				<MediaImage
 					fill
-					loading='lazy'
+					sizes='(max-width: 640px) 100vw, (max-width: 960px) 50vw, (max-width: 1400px) 33vw, 25vw'
 					className={styles.preview}
 					src={previewUrl}
 					alt={title}

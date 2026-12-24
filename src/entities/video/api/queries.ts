@@ -65,10 +65,7 @@ export async function refreshCatalog(
 			queryKey: keys.catalogs,
 			predicate: query => {
 				const [, feed, owner] = query.queryKey;
-				if (feed === 'my-videos')
-					return (
-						owner === channelId && (kind === 'upload' || kind === 'delete')
-					);
+				if (feed === 'my-videos') return owner === channelId;
 				if (feed === 'videos') return owner === channelId;
 				if (feed === 'recommended' || feed === 'subscribed') return true;
 				// Publishing can put a previously hidden video back into a personal list.
