@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+	reactCompiler: true,
 	...(process.env.VIEWTUBE_E2E === '1'
 		? {
 				distDir: '.next-e2e',
