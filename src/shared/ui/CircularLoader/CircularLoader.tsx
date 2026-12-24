@@ -1,6 +1,10 @@
 import clsx from 'clsx';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import styles from './CircularLoader.module.css';
+
+type ContainerStyle = CSSProperties & {
+	'--padding-y': string;
+};
 
 interface CircularLoaderProps {
 	className?: string;
@@ -19,16 +23,16 @@ export const CircularLoader = ({
 	size = 'md',
 	color = 'grey',
 }: CircularLoaderProps) => {
-	const containerStyle = {
+	const containerStyle: ContainerStyle = {
 		'--padding-y': paddingY,
-	} as CSSProperties;
+	};
 
 	const strokeColor =
 		color === 'grey' ? 'var(--color-secondary)' : 'var(--color-text)';
 
-	const circleStyle = {
+	const circleStyle: CSSProperties = {
 		stroke: strokeColor,
-	} as CSSProperties;
+	};
 
 	return (
 		<div
