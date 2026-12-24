@@ -18,6 +18,7 @@ const video = {
 	description: 'Demo clip',
 	videoUrl: '/test.webm',
 	previewUrl: image,
+	accentColor: '#123456',
 	createdAt: '2025-01-01T12:00:00Z',
 	views: 10,
 	duration: 20,
@@ -140,7 +141,71 @@ test('a guest sees public video and channel without a local channel', async ({
 	).toHaveCount(0);
 	await page.goto('/channels/2');
 	await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible();
+	const card = page.getByRole('listitem').filter({ hasText: video.title });
+	const tint = card.locator(':scope > span[aria-hidden="true"]');
+	await expect(card).toHaveCSS('--accent-color', video.accentColor);
+	await card.hover();
+	await expect(tint).not.toHaveCSS('opacity', '0');
 });
+for (const colorScheme of ['light', 'dark'] as const) {
+	const dark = colorScheme === 'dark';
+	test(`neutral previews have a visible tint on hover and focus in ${colorScheme} mode`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		await mockApi(page);
+		const accentColor = dark ? '#000000' : '#ffffff';
+		await page.route('**/channels/2/videos?*', route =>
+			route.fulfill({ json: list([{ ...video, accentColor }]) }),
+		);
+		await page.goto('/channels/2');
+		const card = page.getByRole('listitem').filter({ hasText: video.title });
+		const tint = card.locator(':scope > span[aria-hidden="true"]');
+		await expect(tint).toHaveCSS(
+			'background-color',
+			dark ? /^oklch\(0\.31/ : /^oklch\(0\.87/,
+		);
+		await card.hover();
+		await expect(tint).toHaveCSS('opacity', '1');
+		await page.mouse.move(0, 0);
+		await expect(tint).toHaveCSS('opacity', '0');
+		await card.getByRole('link', { name: video.title }).focus();
+		await expect(tint).toHaveCSS('opacity', '1');
+	});
+
+	test(`blue accent tints the card, title and metadata in ${colorScheme} mode`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		await mockApi(page);
+		const item = {
+			...video,
+			accentColor: '#1b47ef',
+			channelId: channel.id,
+			channelName: channel.name,
+		};
+		await page.route('**/channels/2/videos?*', route =>
+			route.fulfill({ json: list([item]) }),
+		);
+		await page.goto('/channels/2');
+		const card = page.getByRole('listitem').filter({ hasText: video.title });
+		await card.hover();
+		await expect(card.locator(':scope > span[aria-hidden="true"]')).toHaveCSS(
+			'background-color',
+			dark ? /^oklch\(0\.23 0\.05 26/ : /^oklch\(0\.92 0\.05 26/,
+		);
+		await expect(card.getByRole('link', { name: video.title })).toHaveCSS(
+			'color',
+			dark ? /^oklch\(0\.92 0\.035 26/ : /^oklch\(0\.24 0\.035 26/,
+		);
+		const meta = dark ? /^oklch\(0\.75 0\.11 26/ : /^oklch\(0\.43 0\.11 26/;
+		await expect(card.getByRole('link', { name: channel.name })).toHaveCSS(
+			'color',
+			meta,
+		);
+		await expect(card.getByText('10 views')).toHaveCSS('color', meta);
+	});
+}
 test('unavailable video exits loading state', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/videos/404');

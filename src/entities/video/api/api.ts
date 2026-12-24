@@ -106,7 +106,7 @@ export function uploadVideo(
 	signal: AbortSignal,
 	onProgress: (percent: number) => void,
 ) {
-	return upload<{ id: number }>(
+	return upload<{ id: number; accentColor: string }>(
 		'/channels/' + channelId + '/videos/upload',
 		form,
 		signal,

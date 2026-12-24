@@ -1,22 +1,27 @@
 export type Visibility = 'public' | 'private';
+
 interface VideoBase {
 	id: number;
 	title: string;
 	description: string;
 	previewUrl: string;
+	accentColor: string | null;
 	views: number;
 	duration: number;
 	visibility: Visibility;
 }
+
 export interface VideoCardDTO extends VideoBase {
 	createdAt: string;
 	channelId: number;
 	channelName: string;
 	channelAvatar: string;
 }
+
 export interface MyVideoDTO extends VideoCardDTO {
 	commentsCount: number;
 }
+
 export interface VideoDetailsDTO extends VideoBase {
 	createdAt: string;
 	videoUrl: string;
@@ -32,11 +37,14 @@ export interface VideoDetailsDTO extends VideoBase {
 		isSubscribed: boolean;
 	};
 }
+
 export type Video = Omit<VideoDetailsDTO, 'createdAt'> & { createdAt: Date };
+
 export interface VideoActionParams {
 	channelId: number;
 	videoId: number;
 }
+
 export type VideoAction =
 	| 'like'
 	| 'dislike'
@@ -45,7 +53,9 @@ export type VideoAction =
 	| 'watchLater'
 	| 'history'
 	| 'visibility';
+
 export type VideoActionHandler = (videoId: number) => void;
+
 export type VisibilityHandler = (
 	videoId: number,
 	visibility: Visibility,

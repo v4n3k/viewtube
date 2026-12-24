@@ -14,31 +14,61 @@
 .tint {
 	opacity: 0;
 	position: absolute;
-	inset: 0.5%;
+	inset: 0;
 	border-radius: var(--border-radius-sm);
-	background-color: transparent;
+	background-color: color-mix(
+		in srgb,
+		var(--accent-color) 12%,
+		var(--color-background-hover)
+	);
 	z-index: -1;
-	transform-origin: center center;
-	will-change: transform opacity;
-	transition: 0.3s ease-in-out;
+	transition:
+		opacity 0.3s ease-in-out,
+		transform 0.3s ease-in-out;
 }
 
 .videoCard:is(:hover, :focus-within) .tint {
-	inset: 0;
-
-	opacity: 0.4;
+	opacity: 1;
 	transform: scaleX(1.05) scaleY(1.065);
 }
 
-.videoCard:hover .title {
-	color: color-mix(in srgb, var(--color-text) 70%, var(--color-secondary) 30%);
-	transition: 0.3s ease-in-out;
+.videoCard :is(.title, .videoStats, .channelName) {
+	transition: color 0.3s ease-in-out;
 }
 
-.videoCard:hover .videoStats,
-.videoCard:hover .channelName {
-	color: color-mix(in srgb, var(--color-text) 30%, var(--color-secondary) 70%);
-	transition: 0.3s ease-in-out;
+@supports (color: oklch(from red 0.5 c h)) {
+	.videoCard {
+		--title-lightness: 0.24;
+		--meta-lightness: 0.43;
+	}
+
+	:global(html[data-theme='dark']) .videoCard {
+		--title-lightness: 0.92;
+		--meta-lightness: 0.75;
+	}
+
+	/* Neutral previews need more lightness contrast against the page. */
+	.tint {
+		background-color: oklch(
+			from var(--accent-color) min(0.92, 0.87 + c) min(c, 0.05) h
+		);
+	}
+
+	:global(html[data-theme='dark']) .tint {
+		background-color: oklch(
+			from var(--accent-color) max(0.23, 0.31 - c) min(c, 0.05) h
+		);
+	}
+
+	.videoCard:is(:hover, :focus-within) .title {
+		color: oklch(
+			from var(--accent-color) var(--title-lightness) min(c, 0.035) h
+		);
+	}
+
+	.videoCard:is(:hover, :focus-within) :is(.videoStats, .channelName) {
+		color: oklch(from var(--accent-color) var(--meta-lightness) min(c, 0.11) h);
+	}
 }
 
 .previewContainer {
@@ -119,9 +149,6 @@
 .channelAvatarLink {
 	position: relative;
 	z-index: 2;
-}
-:global(html[data-theme='dark']) .videoCard:is(:hover, :focus-within) .tint {
-	opacity: 0.5;
 }
 .cardLink {
 	color: inherit;

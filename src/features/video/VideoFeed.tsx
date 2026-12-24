@@ -39,6 +39,7 @@ export function VideoFeed(props: VideoFeedProps) {
 		isFetchNextPageError,
 		refetch,
 	} = useVideoFeed(props);
+
 	return (
 		<InfiniteScroll
 			onFetchMore={fetchNextPage}
