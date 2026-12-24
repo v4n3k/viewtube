@@ -14,6 +14,10 @@ import {
 	refreshCatalog,
 } from '@/entities/video/api/queries';
 import { formatDateAgo } from '@/shared/lib/format';
+import { TimeProvider } from '@/shared/lib/time';
+import { RelativeTime } from '@/shared/ui/RelativeTime';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { formatDuration } from '@/entities/video/lib/formatters';
 import { uploadVideoFormSchema } from '@/features/video/uploadVideo/model/uploadVideoFormSchema';
 
@@ -124,9 +128,26 @@ describe('data ownership and pagination', () => {
 		expect(nextPage({ currentPage: 1, totalPages: 0 })).toBeUndefined();
 	});
 });
+it('renders relative time in server HTML using the supplied clock', () => {
+	const date = '2026-03-01T01:00:00+03:00';
+	const html = renderToStaticMarkup(
+		createElement(
+			TimeProvider,
+			{ initialNow: Date.parse('2026-02-28T22:02:00Z') },
+			createElement(RelativeTime, { date }),
+		),
+	);
+	expect(html).toBe(
+		'<time dateTime="2026-02-28T22:00:00.000Z">2 minutes ago</time>',
+	);
+});
 it('formats dates and durations', () => {
 	expect(formatDuration(3661)).toBe('1:01:01');
-	expect(formatDateAgo(new Date(Date.now() - 120000))).toBe('2 minutes ago');
+	const now = Date.parse('2026-03-01T12:00:00Z');
+	expect(formatDateAgo(new Date(now - 120000), now)).toBe('2 minutes ago');
+	expect(formatDateAgo('2026-03-01T14:58:00+03:00', now)).toBe('2 minutes ago');
+	expect(formatDateAgo('invalid', now)).toBe('Invalid date');
+	expect(formatDateAgo(new Date(now), now)).toBe('just now');
 });
 it('rejects invalid media and oversized uploads before dispatch', () => {
 	const form = {

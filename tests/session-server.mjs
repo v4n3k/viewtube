@@ -41,10 +41,23 @@ createServer((req, res) => {
 	if (req.url?.startsWith('/api/videos?')) {
 		res.end(
 			JSON.stringify({
-				items: [],
+				items: [
+					{
+						id: 17,
+						title: 'First recommendation',
+						previewUrl: '/media/previews/17',
+						channelId: 2,
+						channelName: 'Studio',
+						channelAvatar: '/media/previews/17',
+						accentColor: '#123456',
+						createdAt: new Date(Date.now() - 150 * 60_000).toISOString(),
+						views: 10,
+						duration: 20,
+					},
+				],
 				currentPage: 1,
-				totalPages: 0,
-				totalItems: 0,
+				totalPages: 2,
+				totalItems: 2,
 			}),
 		);
 		return;

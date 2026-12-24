@@ -1,10 +1,9 @@
 'use client';
 
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { Avatar, Link, MediaImage } from '@/shared/ui';
+import { Avatar, Link, MediaImage, RelativeTime } from '@/shared/ui';
 import NextLink from 'next/link';
 import { memo, type CSSProperties } from 'react';
-import { formatDateAgo } from '@/shared/lib/format';
 import { formatDuration, formatViews } from '../../lib';
 import { VideoCardDTO } from '../../model';
 import styles from './VideoCard.module.css';
@@ -68,7 +67,7 @@ export const VideoCard = memo(function VideoCard({ video }: VideoCardProps) {
 
 					<div className={styles.videoStats}>
 						<span>{formatViews(views)} views</span> •{' '}
-						<span>{formatDateAgo(createdAt)}</span>
+						<RelativeTime date={createdAt} />
 					</div>
 				</div>
 			</div>

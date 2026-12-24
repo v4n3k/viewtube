@@ -15,6 +15,7 @@ export { InfiniteScroll } from './InfiniteScroll';
 export { Link } from './Link';
 export { MediaImage } from './MediaImage';
 export { Modal } from './Modal';
+export { RelativeTime } from './RelativeTime';
 export { TextArea } from './TextArea';
 export { TextField } from './TextField';
 export { TimeRangeChart } from './TimeRangeChart';

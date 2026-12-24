@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { formatDateAgo } from '@/shared/lib/format';
-import { Avatar, Link, ExpandableText } from '@/shared/ui';
+import { Avatar, Link, ExpandableText, RelativeTime } from '@/shared/ui';
 import type { Comment } from '../../model';
 import styles from './CommentItem.module.css';
 
@@ -25,7 +24,7 @@ export function CommentItem({
 						<Link href={PATH_GENERATORS.channel(channel.id)} hoverEffect='text'>
 							{channel.name}
 						</Link>
-						<span className={styles.date}>{formatDateAgo(createdAt)}</span>
+						<RelativeTime className={styles.date} date={createdAt} />
 					</div>
 					<ExpandableText textClassName={styles.text}>{text}</ExpandableText>
 				</div>

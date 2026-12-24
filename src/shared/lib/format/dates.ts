@@ -8,13 +8,14 @@ export const formatDate = (date: Date): string => {
 	return formattedDate;
 };
 
-export const formatDateAgo = (date: Date): string => {
-	if (!Number.isFinite(date.getTime())) {
+export const formatDateAgo = (date: string | Date, now: number): string => {
+	const timestamp =
+		typeof date === 'string' ? Date.parse(date) : date.getTime();
+	if (!Number.isFinite(timestamp)) {
 		return 'Invalid date';
 	}
 
-	const now = new Date();
-	const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+	const seconds = Math.floor((now - timestamp) / 1000);
 
 	const intervals = [
 		{ label: 'year', seconds: 31536000 },

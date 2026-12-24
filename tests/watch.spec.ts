@@ -18,6 +18,9 @@ const video = {
 	description: 'Demo clip',
 	videoUrl: '/test.webm',
 	previewUrl: image,
+	channelId: channel.id,
+	channelName: channel.name,
+	channelAvatar: channel.avatarUrl,
 	accentColor: '#123456',
 	createdAt: '2025-01-01T12:00:00Z',
 	views: 10,
@@ -148,6 +151,56 @@ test('cached public previews stop being served after hiding a video', async ({
 	} finally {
 		await request.patch(source);
 	}
+});
+
+test('recommendations keep their server time and use browser time for later pages', async ({
+	page,
+}) => {
+	await mockApi(page);
+	// A one-hour skew makes using the wrong clock visible in both cards.
+	const browserNow = Date.now() - 3_600_000;
+	await page.clock.setFixedTime(new Date(browserNow));
+	await page.route('**/api/videos?*', route => {
+		const createdAt = new Date(browserNow - 5 * 60_000).toISOString();
+		return route.fulfill({
+			json: {
+				items: [{ ...video, id: 18, createdAt }],
+				currentPage: 2,
+				totalPages: 2,
+				totalItems: 2,
+			},
+		});
+	});
+
+	const response = await page.goto('/');
+	expect(await response?.text()).toMatch(/<time\b[^>]*>2 hours ago<\/time>/);
+	await expect(page.locator('time')).toHaveText([
+		'2 hours ago',
+		'5 minutes ago',
+	]);
+	expect(await page.pageErrors()).toEqual([]);
+});
+
+test('relative time stays fixed until the card mounts again', async ({
+	page,
+}) => {
+	await mockApi(page);
+	const now = new Date('2026-03-01T12:00:00Z');
+	await page.clock.install({ time: now });
+	const createdAt = new Date(now.getTime() - 150_000).toISOString();
+	await page.route('**/channels/2/videos?*', route =>
+		route.fulfill({ json: list([{ ...video, createdAt }]) }),
+	);
+	await page.goto('/channels/2');
+	const timestamp = page
+		.getByRole('listitem')
+		.filter({ hasText: video.title })
+		.locator('time');
+	await expect(timestamp).toHaveText('2 minutes ago');
+	await page.clock.fastForward(60_000);
+	await expect(timestamp).toHaveText('2 minutes ago');
+	await page.reload();
+	await expect(timestamp).toHaveText('3 minutes ago');
 });
 
 test('a guest sees public video and channel without a local channel', async ({

@@ -1,7 +1,6 @@
-import { formatDateAgo } from '@/shared/lib/format';
-import { Video } from '@/entities/video/model';
-import { ExpandableText } from '@/shared/ui';
-import { ReactNode } from 'react';
+import type { Video } from '@/entities/video/model';
+import { ExpandableText, RelativeTime } from '@/shared/ui';
+import type { ReactNode } from 'react';
 import styles from './VideoDetails.module.css';
 
 interface VideoDetailsProps {
@@ -27,7 +26,7 @@ export const VideoDetails = ({
 			<div className={styles.descriptionWrapper}>
 				<div className={styles.viewsAndDate}>
 					<span>{views} views</span>
-					<span>{formatDateAgo(createdAt)}</span>
+					<RelativeTime date={createdAt} />
 				</div>
 				<ExpandableText maxLines={2}>{description}</ExpandableText>
 			</div>
