@@ -3,12 +3,15 @@
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import { formatDuration, formatViews } from '@/entities/video/lib';
-import { Button, Toggle, MediaImage } from '@/shared/ui';
+import { Button, Link, MediaImage, Toggle } from '@/shared/ui';
 import { EditIcon, TrashIcon } from '@/shared/ui/icons';
-import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { memo } from 'react';
-import { VideoActionHandler, MyVideoDTO, VisibilityHandler } from '../../model';
+import type {
+	VideoActionHandler,
+	MyVideoDTO,
+	VisibilityHandler,
+} from '@/entities/video/model';
 import styles from './MyVideoCard.module.css';
 
 interface MyVideoCardProps {
@@ -71,13 +74,14 @@ export const MyVideoCard = memo(function MyVideoCard({
 
 			<div className={styles.titleAndDescription}>
 				<h3 className={styles.title}>
-					<NextLink
+					<Link
+						variant='unstyled'
 						href={PATH_GENERATORS.video(id)}
 						className={styles.cardLink}
 						prefetch={false}
 					>
 						{title}
-					</NextLink>
+					</Link>
 				</h3>
 				<p className={styles.description}>{description}</p>
 			</div>

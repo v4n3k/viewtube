@@ -5,7 +5,7 @@ interface VideoBase {
 	title: string;
 	description: string;
 	previewUrl: string;
-	accentColor: string | null;
+	accentColor: string;
 	views: number;
 	duration: number;
 	visibility: Visibility;

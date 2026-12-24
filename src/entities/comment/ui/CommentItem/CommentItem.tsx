@@ -15,13 +15,13 @@ export function CommentItem({
 	return (
 		<li className={styles.commentItem}>
 			<div className={styles.container}>
-				<Link href={PATH_GENERATORS.channel(channel.id)} hoverEffect='text'>
+				<Link href={PATH_GENERATORS.channel(channel.id)} variant='text'>
 					<Avatar src={channel.avatarUrl ?? ''} alt={channel.name} size='lg' />
 				</Link>
 
 				<div className={styles.content}>
 					<div className={styles.header}>
-						<Link href={PATH_GENERATORS.channel(channel.id)} hoverEffect='text'>
+						<Link href={PATH_GENERATORS.channel(channel.id)} variant='text'>
 							{channel.name}
 						</Link>
 						<RelativeTime className={styles.date} date={createdAt} />

@@ -56,7 +56,7 @@ export const Header = () => {
 						<TbLayoutSidebarLeftExpand size={24} />
 					)}
 				</Button>
-				<Link href={PATH_GENERATORS.home()} hoverEffect='text'>
+				<Link href={PATH_GENERATORS.home()} variant='text'>
 					ViewTube
 				</Link>
 			</div>
@@ -74,7 +74,7 @@ export const Header = () => {
 							className={styles.avatarLink}
 							aria-label='Your channel'
 							href={PATH_GENERATORS.channel(channelId)}
-							hoverEffect='text'
+							variant='text'
 						>
 							<Avatar
 								className={styles.avatar}

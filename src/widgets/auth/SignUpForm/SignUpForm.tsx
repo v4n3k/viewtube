@@ -58,7 +58,7 @@ export const SignUpForm = () => {
 		);
 	const actions = (
 		<>
-			<Link href={PATH_GENERATORS.signIn()} hoverEffect='text'>
+			<Link href={PATH_GENERATORS.signIn()} variant='text'>
 				Already have an account?
 			</Link>
 			<SignUpButton isLoading={isPending} />

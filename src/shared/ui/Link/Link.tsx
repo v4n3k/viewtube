@@ -1,25 +1,30 @@
 import clsx from 'clsx';
 import NextLink from 'next/link';
-import { ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import styles from './Link.module.css';
 
 interface LinkProps extends ComponentProps<typeof NextLink> {
-	hoverEffect?: 'background' | 'text';
+	variant?: 'background' | 'text' | 'unstyled';
 	active?: boolean;
 }
 
 export const Link = ({
 	className,
 	children,
-	hoverEffect = 'background',
+	variant = 'background',
 	active = false,
 	...props
 }: LinkProps) => {
 	return (
 		<NextLink
-			className={clsx(styles.link, styles[hoverEffect], className, {
-				[styles.active]: active,
-			})}
+			className={clsx(
+				variant !== 'unstyled' && [
+					styles.link,
+					styles[variant],
+					active && styles.active,
+				],
+				className,
+			)}
 			{...props}
 		>
 			{children}

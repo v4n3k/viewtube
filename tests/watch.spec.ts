@@ -220,6 +220,17 @@ test('a guest sees public video and channel without a local channel', async ({
 	const card = page.getByRole('listitem').filter({ hasText: video.title });
 	const tint = card.locator(':scope > span[aria-hidden="true"]');
 	await expect(card).toHaveCSS('--accent-color', video.accentColor);
+	await expect(card.getByRole('link', { name: video.title })).toHaveAttribute(
+		'href',
+		'/videos/17',
+	);
+	await expect(
+		card.getByRole('link', { name: 'Open channel Studio' }),
+	).toHaveAttribute('href', '/channels/2');
+	await expect(card.locator('time')).toHaveAttribute(
+		'datetime',
+		new Date(video.createdAt).toISOString(),
+	);
 	await card.hover();
 	await expect(tint).not.toHaveCSS('opacity', '0');
 });
@@ -275,10 +286,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			dark ? /^oklch\(0\.92 0\.035 26/ : /^oklch\(0\.24 0\.035 26/,
 		);
 		const meta = dark ? /^oklch\(0\.75 0\.11 26/ : /^oklch\(0\.43 0\.11 26/;
-		await expect(card.getByRole('link', { name: channel.name })).toHaveCSS(
-			'color',
-			meta,
-		);
+		await expect(
+			card.getByRole('link', { name: channel.name, exact: true }),
+		).toHaveCSS('color', meta);
 		await expect(card.getByText('10 views')).toHaveCSS('color', meta);
 	});
 }

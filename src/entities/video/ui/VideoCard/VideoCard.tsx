@@ -1,26 +1,37 @@
-'use client';
-
+import { formatDuration, formatViews } from '@/entities/video/lib';
+import type { VideoCardDTO } from '@/entities/video/model';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { Avatar, Link, MediaImage, RelativeTime } from '@/shared/ui';
-import NextLink from 'next/link';
-import { memo, type CSSProperties } from 'react';
-import { formatDuration, formatViews } from '../../lib';
-import { VideoCardDTO } from '../../model';
+import type { CSSProperties } from 'react';
 import styles from './VideoCard.module.css';
+
+type VideoCardStyle = CSSProperties & {
+	'--accent-color': string;
+};
 
 interface VideoCardProps {
 	video: VideoCardDTO;
 }
 
-export const VideoCard = memo(function VideoCard({ video }: VideoCardProps) {
-	const { id, title, previewUrl, accentColor, duration, views } = video;
-	const createdAt = new Date(video.createdAt);
+export const VideoCard = ({ video }: VideoCardProps) => {
+	const {
+		id,
+		title,
+		previewUrl,
+		accentColor,
+		duration,
+		views,
+		createdAt,
+		channelId,
+		channelName,
+		channelAvatar,
+	} = video;
+
+	const channelHref = PATH_GENERATORS.channel(channelId);
+	const cardStyle: VideoCardStyle = { '--accent-color': accentColor };
 
 	return (
-		<li
-			className={styles.videoCard}
-			style={{ '--accent-color': accentColor ?? '#808080' } as CSSProperties}
-		>
+		<li className={styles.videoCard} style={cardStyle}>
 			<span aria-hidden className={styles.tint} />
 			<div className={styles.previewContainer}>
 				<MediaImage
@@ -34,43 +45,44 @@ export const VideoCard = memo(function VideoCard({ video }: VideoCardProps) {
 			</div>
 
 			<div className={styles.videoDetails}>
-				{video.channelId && (
-					<Link
-						className={styles.channelAvatarLink}
-						hoverEffect='text'
-						href={PATH_GENERATORS.channel(video.channelId)}
-					>
-						<Avatar src={video.channelAvatar} size='lg' />
-					</Link>
-				)}
+				<Link
+					className={styles.channelAvatarLink}
+					variant='unstyled'
+					href={channelHref}
+					aria-label={`Open channel ${channelName}`}
+					prefetch={false}
+				>
+					<Avatar src={channelAvatar} size='lg' />
+				</Link>
 
 				<div className={styles.videoInfo}>
 					<h3 className={styles.title}>
-						<NextLink
+						<Link
+							variant='unstyled'
 							className={styles.cardLink}
 							href={PATH_GENERATORS.video(id)}
 							prefetch={false}
 						>
 							{title}
-						</NextLink>
+						</Link>
 					</h3>
 
-					{video.channelId && (
-						<Link
-							className={styles.channelName}
-							hoverEffect='text'
-							href={PATH_GENERATORS.channel(video.channelId)}
-						>
-							{video.channelName}
-						</Link>
-					)}
+					<Link
+						className={styles.channelName}
+						variant='text'
+						href={channelHref}
+						prefetch={false}
+					>
+						{channelName}
+					</Link>
 
 					<div className={styles.videoStats}>
-						<span>{formatViews(views)} views</span> •{' '}
+						<span>{formatViews(views)} views</span>
+						<span aria-hidden> • </span>
 						<RelativeTime date={createdAt} />
 					</div>
 				</div>
 			</div>
 		</li>
 	);
-});
+};

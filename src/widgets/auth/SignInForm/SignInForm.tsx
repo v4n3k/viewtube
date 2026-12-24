@@ -20,7 +20,7 @@ export const SignInForm = () => {
 	const { mutate: handleSubmit, isPending } = useSignIn();
 	const actions = (
 		<>
-			<Link href={PATH_GENERATORS.signUp()} hoverEffect='text'>
+			<Link href={PATH_GENERATORS.signUp()} variant='text'>
 				Don&apos;t have an account?
 			</Link>
 			<SignInButton isLoading={isPending} />

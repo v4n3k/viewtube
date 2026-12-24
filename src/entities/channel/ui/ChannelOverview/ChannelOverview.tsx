@@ -23,11 +23,11 @@ export const ChannelOverview = ({
 
 	return (
 		<div className={styles.channelOverview}>
-			<Link href={PATH_GENERATORS.channel(id)} hoverEffect='text'>
+			<Link href={PATH_GENERATORS.channel(id)} variant='text'>
 				<Avatar src={avatarUrl} size='xl' />
 			</Link>
 			<div>
-				<Link href={PATH_GENERATORS.channel(id)} hoverEffect='text'>
+				<Link href={PATH_GENERATORS.channel(id)} variant='text'>
 					{name}
 				</Link>
 				<span>{formattedSubscribersCount} subscribers</span>
