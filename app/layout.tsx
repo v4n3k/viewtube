@@ -1,11 +1,14 @@
 import { Providers } from '@/app/providers';
 import type { Metadata } from 'next';
-import '@fontsource/roboto/latin-400.css';
-import '@fontsource/roboto/latin-500.css';
-import '@fontsource/roboto/latin-600.css';
-import '@fontsource/roboto/latin-700.css';
+import { Roboto } from 'next/font/google';
 import 'src/app/styles/globals.css';
 import styles from './layout.module.css';
+
+const roboto = Roboto({
+	subsets: ['latin', 'cyrillic'],
+	variable: '--font-family',
+	display: 'block',
+});
 
 export const metadata: Metadata = {
 	title: 'ViewTube',
@@ -18,7 +21,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang='en' suppressHydrationWarning>
+		<html lang='en' className={roboto.variable} suppressHydrationWarning>
 			<head>
 				<script
 					dangerouslySetInnerHTML={{
