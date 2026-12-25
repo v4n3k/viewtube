@@ -6,24 +6,3 @@
 	filter: blur(clamp(32px, 5vw, 88px)) saturate(1.65);
 	opacity: calc(0.65 * var(--ambient-visibility, 0));
 }
-
-.toggle svg {
-	fill: none;
-}
-
-@media (max-width: 480px) {
-	:global(.plyr__controls):has(.toggle) {
-		--plyr-control-spacing: 8px;
-		display: grid;
-		grid-template-columns: auto auto minmax(0, 1fr) repeat(4, auto);
-	}
-
-	:global(.plyr__controls):has(.toggle) :global(.plyr__progress__container) {
-		grid-column: 1 / -1;
-		grid-row: 1;
-	}
-
-	:global(.plyr__controls):has(.toggle) :global(.plyr__volume) input {
-		min-width: 0;
-	}
-}

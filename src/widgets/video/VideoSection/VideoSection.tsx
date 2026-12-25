@@ -2,25 +2,14 @@
 
 import { ChannelOverview } from '@/entities/channel/ui';
 import type { Video } from '@/entities/video/model';
+import { VideoPlayer } from '@/entities/video/ui/VideoPlayer';
 import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
 import { useAddVideoToHistory } from '@/features/video/addVideoToHistory';
 import { ReactionButtons } from '@/features/video/ReactionButtons';
 import { SaveButton } from '@/features/video/saveVideo';
 import { Show } from '@/shared/ui';
-import dynamic from 'next/dynamic';
 import { VideoDetails } from '../VideoDetails';
 import styles from './VideoSection.module.css';
-
-const VideoPlayer = dynamic(
-	() =>
-		import('@/entities/video/ui/VideoPlayer/VideoPlayer').then(
-			mod => mod.VideoPlayer,
-		),
-	{
-		ssr: false,
-		loading: () => <p>Loading video player...</p>,
-	},
-);
 
 interface VideoSectionProps {
 	video: Video;

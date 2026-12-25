@@ -3,16 +3,21 @@
 import { errors } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import clsx from 'clsx';
-import 'plyr/dist/plyr.css';
-import {
-	useLayoutEffect,
-	useEffect,
-	useEffectEvent,
-	useRef,
-	useState,
-} from 'react';
-import { AmbientMode } from './AmbientMode';
+import dynamic from 'next/dynamic';
+import { useRef, useState } from 'react';
+import type { VideoSkinProps } from './VideoSkin';
+import { restorePreferences, savePreferences } from './preferences';
 import styles from './VideoPlayer.module.css';
+
+function NativeVideo({ videoRef, ...props }: VideoSkinProps) {
+	return <video {...props} ref={videoRef} controls />;
+}
+
+const VideoSkin = dynamic<VideoSkinProps>(
+	() =>
+		import('./VideoSkin').then(mod => mod.VideoSkin).catch(() => NativeVideo),
+	{ ssr: false },
+);
 
 interface VideoPlayerProps {
 	className?: string;
@@ -37,151 +42,90 @@ export function VideoPlayer({
 	onWatch,
 	renewSource,
 }: VideoPlayerProps) {
-	const videoRef = useRef<HTMLVideoElement>(null);
-	const [ambientControl, setAmbientControl] = useState<HTMLElement | null>(
-		null,
-	);
+	const [element, setElement] = useState<HTMLVideoElement | null>(null);
 	const [source, setSource] = useState(src);
 	const [failed, setFailed] = useState(false);
 	const failedSource = useRef<string | null>(null);
 	const playing = useRef(false);
+	const watched = useRef(false);
 	const resume = useRef<{ time: number; play: boolean } | null>(null);
-	const recover = useEffectEvent(async (video: HTMLVideoElement) => {
-		if (!video.error || videoRef.current !== video) return;
+
+	async function recover(video: HTMLVideoElement) {
+		if (!video.error || !video.isConnected) return;
 		const url = video.currentSrc || video.src;
 		if (failedSource.current === url) return;
-		if (failedSource.current !== null) {
+		if (
+			failedSource.current !== null ||
+			video.error.code === MediaError.MEDIA_ERR_DECODE
+		) {
 			setFailed(true);
 			return;
 		}
 		failedSource.current = url;
 		const position = { time: video.currentTime, play: playing.current };
 		const fresh = await renewSource().catch(() => undefined);
-		if (videoRef.current !== video) return;
+		if (!video.isConnected) return;
 		if (!fresh || fresh === source) {
 			setFailed(true);
 			return;
 		}
-		resume.current = position;
+		resume.current = position.time || position.play ? position : null;
 		setSource(fresh);
-	});
-	// Plyr moves the element during setup. Catch errors even while it is detached.
-	useLayoutEffect(() => {
-		const video = videoRef.current;
-		if (!video) return;
-		const onError = () => void recover(video);
-		video.addEventListener('error', onError);
-		if (video.error) onError();
-		return () => video.removeEventListener('error', onError);
-	}, []);
-
-	function restorePosition(video: HTMLVideoElement) {
-		const position = resume.current;
-		if (!position) return;
-		resume.current = null;
-		video.currentTime = position.time;
-		if (position.play)
-			void video.play().catch(() => {
-				video.controls = true;
-			});
 	}
 
-	const reportWatch = useEffectEvent(() => onWatch?.());
-
-	useEffect(() => {
-		const video = videoRef.current;
-		if (!video) return;
-		let disposed = false;
-		let player: Plyr | undefined;
-		let watched = false;
-		function handleTimeUpdate() {
-			if (
-				!video ||
-				watched ||
-				!Number.isFinite(video.duration) ||
-				!video.duration
-			)
-				return;
-			let elapsed = 0;
-			for (let i = 0; i < video.played.length; i++)
-				elapsed += video.played.end(i) - video.played.start(i);
-			if (elapsed >= Math.min(5, video.duration * 0.2)) {
-				watched = true;
-				reportWatch();
-			}
+	function onMetadata(video: HTMLVideoElement) {
+		const position = resume.current;
+		if (!position) {
+			restorePreferences(video, muted);
+			return;
 		}
-		video.addEventListener('timeupdate', handleTimeUpdate);
-		import('plyr')
-			.then(({ default: Plyr }) => {
-				if (disposed) return;
-				player = new Plyr(video, {
-					autoplay,
-					loop: { active: loop },
-					muted,
-					controls: [
-						'play-large',
-						'play',
-						'progress',
-						'current-time',
-						'duration',
-						'mute',
-						'volume',
-						'pip',
-						'fullscreen',
-						'settings',
-					],
-				});
-				const { buttons, controls } = player.elements;
-				if (controls) {
-					const slot = document.createElement('span');
-					slot.style.display = 'contents';
-					controls.insertBefore(
-						slot,
-						buttons.pip ?? buttons.fullscreen ?? null,
-					);
-					setAmbientControl(slot);
-					player.on('enterfullscreen', () => setAmbientControl(null));
-					player.on('exitfullscreen', () => setAmbientControl(slot));
-				}
-				if (video.error) void recover(video);
-			})
-			.catch(() => {
-				video.controls = true;
-			});
-		return () => {
-			disposed = true;
-			video.removeEventListener('timeupdate', handleTimeUpdate);
-			player?.destroy();
-		};
-	}, [autoplay, loop, muted]);
+		resume.current = null;
+		video.currentTime = position.time;
+		// If autoplay is blocked, the play button stays available.
+		if (position.play) void video.play().catch(() => {});
+	}
+
+	function trackWatch(video: HTMLVideoElement) {
+		if (watched.current || !Number.isFinite(video.duration) || !video.duration)
+			return;
+		const { played } = video;
+		let elapsed = 0;
+		for (let i = 0; i < played.length; i++)
+			elapsed += played.end(i) - played.start(i);
+		if (elapsed >= Math.min(5, video.duration * 0.2)) {
+			watched.current = true;
+			onWatch?.();
+		}
+	}
 
 	return (
-		<div className={clsx(styles.videoPlayerWrapper, className)}>
-			<video
-				className={styles.video}
-				ref={videoRef}
-				poster={previewUrl}
-				src={source}
-				onPlaying={() => {
-					playing.current = true;
-					failedSource.current = null;
-					setFailed(false);
-				}}
-				onPause={event => {
-					if (!event.currentTarget.error) playing.current = false;
-				}}
-				onLoadedMetadata={event => restorePosition(event.currentTarget)}
-				controls
-				playsInline
-			/>
-			{ambientControl && !failed && (
-				<AmbientMode
-					control={ambientControl}
-					videoRef={videoRef}
-					previewUrl={previewUrl}
+		<div className={clsx(styles.wrapper, className)}>
+			{failed ? (
+				<ErrorState className={styles.error} message={errors.playback} />
+			) : (
+				<VideoSkin
+					videoRef={setElement}
+					poster={previewUrl}
+					// A cached file can finish loading before React commits the lazy skin.
+					src={element ? source : undefined}
+					autoPlay={autoplay}
+					loop={loop}
+					muted={muted}
+					playsInline
+					onPlaying={() => {
+						playing.current = true;
+						failedSource.current = null;
+					}}
+					onPause={event => {
+						if (!event.currentTarget.error) playing.current = false;
+					}}
+					onLoadedMetadata={event => onMetadata(event.currentTarget)}
+					onTimeUpdate={event => trackWatch(event.currentTarget)}
+					onError={event => void recover(event.currentTarget)}
+					onVolumeChange={event => savePreferences(event.currentTarget)}
+					onRateChange={event => savePreferences(event.currentTarget)}
 				/>
 			)}
-			{failed && <ErrorState message={errors.playback} />}
 		</div>
 	);
 }

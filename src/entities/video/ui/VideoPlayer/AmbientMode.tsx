@@ -1,7 +1,7 @@
 'use client';
 
 import { useThemeStore } from '@/shared/lib/theme';
-import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TbBulb, TbBulbOff } from 'react-icons/tb';
 import { AmbientLayerContext } from './AmbientLayerContext';
@@ -19,27 +19,21 @@ function getPreference() {
 }
 
 interface AmbientModeProps {
-	control: HTMLElement;
-	videoRef: RefObject<HTMLVideoElement | null>;
+	video: HTMLVideoElement;
 	previewUrl?: string;
 }
 
-export function AmbientMode({
-	control,
-	videoRef,
-	previewUrl,
-}: AmbientModeProps) {
+export function AmbientMode({ video, previewUrl }: AmbientModeProps) {
 	const { layer, container } = useContext(AmbientLayerContext);
 	const dark = useThemeStore(state => state.theme === 'dark');
 	const [enabled, setEnabled] = useState(getPreference);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
-		const video = videoRef.current;
 		const canvas = canvasRef.current;
-		if (canvas && video && container && layer && dark && enabled)
+		if (canvas && container && layer && dark && enabled)
 			return startAmbientMode(video, canvas, container, previewUrl);
-	}, [videoRef, layer, container, dark, enabled, previewUrl]);
+	}, [video, layer, container, dark, enabled, previewUrl]);
 
 	if (!dark || !layer) return null;
 
@@ -54,21 +48,15 @@ export function AmbientMode({
 
 	return (
 		<>
-			{createPortal(
-				<button
-					type='button'
-					className={`plyr__control plyr__controls__item ${styles.toggle}`}
-					aria-label='Ambient mode'
-					aria-pressed={enabled}
-					onClick={toggle}
-				>
-					{enabled ? <TbBulb aria-hidden /> : <TbBulbOff aria-hidden />}
-					<span className='plyr__tooltip' aria-hidden>
-						Ambient mode
-					</span>
-				</button>,
-				control,
-			)}
+			<button
+				type='button'
+				aria-label='Ambient mode'
+				title='Ambient mode'
+				aria-pressed={enabled}
+				onClick={toggle}
+			>
+				{enabled ? <TbBulb aria-hidden /> : <TbBulbOff aria-hidden />}
+			</button>
 			{enabled &&
 				createPortal(
 					<canvas

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 
 const image =
@@ -293,6 +294,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
 	});
 }
 
+// A short, silent clip with an orange first half and a blue second half.
+async function serveClip(page: Page) {
+	const body = await readFile('tests/fixtures/ambient.webm');
+	await page.route('**/test.webm', route => {
+		const range = route.request().headers().range;
+		const start = Number(range?.match(/^bytes=(\d+)-/)?.[1] ?? 0);
+		return route.fulfill({
+			status: range ? 206 : 200,
+			contentType: 'video/webm',
+			headers: {
+				'Accept-Ranges': 'bytes',
+				...(range && {
+					'Content-Range': `bytes ${start}-${body.length - 1}/${body.length}`,
+				}),
+			},
+			body: body.subarray(start),
+		});
+	});
+}
+
 async function openAmbientVideo(
 	page: Page,
 	reducedMotion: 'reduce' | 'no-preference' = 'no-preference',
@@ -317,16 +338,7 @@ async function openAmbientVideo(
 		</svg>`,
 		}),
 	);
-	// A short, silent clip with an orange first half and a blue second half.
-	await page.route('**/test.webm', route =>
-		route.fulfill({
-			path: 'tests/fixtures/ambient.webm',
-			contentType: 'video/webm',
-		}),
-	);
-	await page.route('**/plyr.svg', route =>
-		route.fulfill({ path: 'node_modules/plyr/dist/plyr.svg' }),
-	);
+	await serveClip(page);
 	await page.goto('/videos/17');
 	return {
 		toggle: page.getByRole('button', { name: 'Ambient mode' }),
@@ -334,6 +346,79 @@ async function openAmbientVideo(
 		player: page.locator('video'),
 	};
 }
+
+test('playback controls restore the volume and speed across reloads', async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			'plyr',
+			JSON.stringify({ volume: 0.4, speed: 1.5, muted: false }),
+		);
+	});
+	const { player } = await openAmbientVideo(page);
+	const speed = page.getByRole('combobox', { name: 'Playback speed' });
+	await expect(player).toHaveJSProperty('volume', 0.4);
+	await expect(player).toHaveJSProperty('playbackRate', 1.5);
+	await speed.selectOption('0.75');
+	await page.getByRole('button', { name: 'Mute', exact: true }).click();
+	await expect(player).toHaveJSProperty('muted', true);
+	await expect(player).toHaveJSProperty('playbackRate', 0.75);
+	await page.reload();
+	await expect(player).toHaveJSProperty('muted', true);
+	await expect(speed).toHaveValue('0.75');
+	await expect(player).toHaveJSProperty('volume', 0.4);
+});
+
+test('keyboard shortcuts control playback and seeking within the player', async ({
+	page,
+}) => {
+	const { player } = await openAmbientVideo(page);
+	const controls = page.getByRole('group', { name: 'Playback controls' });
+	const play = controls.getByRole('button', { name: 'Play', exact: true });
+	await play.press('k');
+	await expect(player).toHaveJSProperty('paused', false);
+	await controls.getByRole('button', { name: 'Pause' }).press('k');
+	await expect(player).toHaveJSProperty('paused', true);
+	await play.press('5');
+	await expect
+		.poll(() =>
+			player.evaluate((el: HTMLVideoElement) => el.currentTime / el.duration),
+		)
+		.toBeCloseTo(0.5);
+});
+
+test('an expired video URL recovers and playing the clip records one view', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let requests = 0;
+	let views = 0;
+	await page.route('**/api/videos/17', route =>
+		route.fulfill({
+			json: {
+				...video,
+				videoUrl: ++requests === 1 ? '/expired.webm' : '/test.webm',
+			},
+		}),
+	);
+	await page.route('**/expired.webm', route => route.fulfill({ status: 403 }));
+	await serveClip(page);
+	await page.route('**/channels/6/videos/17/history', route => {
+		views++;
+		return route.fulfill({ status: 204 });
+	});
+	await page.goto('/videos/17');
+	const player = page.locator('video');
+	await expect(player).toHaveAttribute('src', '/test.webm');
+	expect(views).toBe(0);
+	await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+	await expect.poll(() => views).toBe(1);
+	await expect(player).toHaveJSProperty('ended', true);
+	expect(requests).toBe(2);
+	expect(views).toBe(1);
+	expect(await page.pageErrors()).toEqual([]);
+});
 
 test('ambient mode follows the video and remembers the toggle', async ({
 	page,
@@ -424,7 +509,7 @@ test('ambient layer stays aligned while scrolling and resizing the player', asyn
 	await page.setViewportSize({ width: 375, height: 720 });
 	await expect(glow).toBeVisible();
 	await expect.poll(offset).toBe(0);
-	await page.locator('[data-plyr="fullscreen"]').click();
+	await page.getByRole('button', { name: /fullscreen/i }).click();
 	await expect(glow).toHaveCount(0);
 	await page.evaluate(() => document.exitFullscreen());
 	await expect(glow).toBeVisible();
@@ -439,7 +524,9 @@ test('mobile viewers with reduced motion can opt into ambient mode', async ({
 	await expect(glow).toHaveCount(0);
 	await toggle.click();
 	await expect(glow).toBeVisible();
-	await expect(page.locator('[data-plyr="fullscreen"]')).toBeInViewport();
+	await expect(
+		page.getByRole('button', { name: /fullscreen/i }),
+	).toBeInViewport();
 	await expect(page.getByRole('slider', { name: 'Volume' })).toBeVisible();
 });
 
