@@ -8,9 +8,7 @@ interface ShowProps<T> {
 
 export function Show<T>({ when, fallback = null, children }: ShowProps<T>) {
 	if (when) {
-		return typeof children === 'function'
-			? (children as (item: T) => React.ReactNode)(when)
-			: children;
+		return typeof children === 'function' ? children(when) : children;
 	}
 
 	return fallback;
