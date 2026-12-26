@@ -4,13 +4,16 @@ let previewPublic = true;
 
 // Playwright routes only intercept browser requests. Next reads this fixture during SSR.
 createServer((req, res) => {
-	if (req.url === '/api/media/previews/17') {
+	if (
+		req.url === '/api/media/previews/17' ||
+		req.url === '/api/media/avatars/2'
+	) {
 		if (req.method === 'PATCH') {
 			previewPublic = !previewPublic;
 			res.writeHead(204).end();
 			return;
 		}
-		if (!previewPublic) {
+		if (!previewPublic && req.url === '/api/media/previews/17') {
 			res.writeHead(404).end();
 			return;
 		}
@@ -48,7 +51,7 @@ createServer((req, res) => {
 						previewUrl: '/media/previews/17',
 						channelId: 2,
 						channelName: 'Studio',
-						channelAvatar: '/media/previews/17',
+						channelAvatar: '/media/avatars/2',
 						accentColor: '#123456',
 						createdAt: new Date(Date.now() - 150 * 60_000).toISOString(),
 						views: 10,

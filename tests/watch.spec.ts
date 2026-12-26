@@ -1,135 +1,12 @@
-import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-
-const image =
-	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-const channel = {
-	id: 2,
-	name: 'Studio',
-	avatarUrl: image,
-	bannerUrl: image,
-	description: 'About',
-	isSubscribed: false,
-	videosCount: 1,
-	subscribersCount: 5,
-};
-const video = {
-	id: 17,
-	title: 'Guest playback',
-	description: 'Demo clip',
-	videoUrl: '/test.webm',
-	previewUrl: image,
-	channelId: channel.id,
-	channelName: channel.name,
-	channelAvatar: channel.avatarUrl,
-	accentColor: '#123456',
-	createdAt: '2025-01-01T12:00:00Z',
-	views: 10,
-	duration: 20,
+import {
 	channel,
-	allowComments: true,
-	isLiked: false,
-	isSaved: false,
-	isDisliked: false,
-};
-const list = (items: unknown[]) => ({
-	items,
-	currentPage: 1,
-	totalPages: 1,
-	totalItems: items.length,
-});
-async function mockApi(page: Page, viewer: number | null = null) {
-	if (viewer !== null)
-		await page.context().addCookies([
-			{
-				name: 'authToken',
-				value: 'fixture-' + viewer,
-				url: 'http://127.0.0.1:3317',
-				httpOnly: true,
-			},
-		]);
-	const comments = [45, 70].map(id => ({
-		id,
-		channel,
-		videoId: 17,
-		text: 'Thread ' + id,
-		createdAt: video.createdAt,
-		parentCommentId: null,
-		repliesCount: id === 45 ? 1 : 0,
-	}));
-	const posted: { parentCommentId: number | null; text: string }[] = [];
-	const threads: string[] = [];
-	const commentPages: string[] = [];
-	let liked = false;
-	await page.route('**/test.webm', route => route.fulfill({ status: 204 }));
-	await page.route('http://127.0.0.1:4327/api/**', async route => {
-		const req = route.request();
-		const path = new URL(req.url()).pathname.slice(4);
-		const json = (data: unknown) =>
-			route.fulfill({
-				contentType: 'application/json',
-				body: JSON.stringify(data),
-			});
-		if (path === '/auth/check_token')
-			return json(
-				viewer !== null
-					? { channelId: viewer || null, userId: 1, login: 'alice' }
-					: null,
-			);
-		if (path === '/channels/6/liked') return json(list(liked ? [video] : []));
-		if (path === '/videos/17') return json({ ...video, isLiked: liked });
-		if (path === '/channels/6/videos/17/like') {
-			liked = true;
-			return route.fulfill({ status: 204 });
-		}
-		if (path === '/channels/2' || path === '/channels/6') return json(channel);
-		if (path === '/channels/2/videos') return json(list([video]));
-		if (path === '/comments/17') {
-			commentPages.push(req.url());
-			return json(
-				list([
-					...posted
-						.filter(p => !p.parentCommentId)
-						.map((p, i) => ({ ...comments[1], ...p, id: 100 + i })),
-					...comments,
-				]),
-			);
-		}
-		if (path === '/comments') {
-			const body = req.postDataJSON();
-			posted.push(body);
-			const parent = comments.find(item => item.id === body.parentCommentId);
-			if (parent) parent.repliesCount++;
-			return json({
-				id: 100 + posted.length,
-				parentRepliesCount: parent?.repliesCount,
-			});
-		}
-		if (path.endsWith('/replies')) {
-			threads.push(path);
-			const id = Number(path.split('/')[2]);
-			return json(
-				list([
-					...posted
-						.filter(p => p.parentCommentId === id)
-						.map((p, i) => ({ ...comments[0], ...p, id: 120 + i })),
-					...(id === 45
-						? [
-								{
-									...comments[0],
-									id: 90,
-									parentCommentId: id,
-									text: 'Original reply',
-								},
-							]
-						: []),
-				]),
-			);
-		}
-		return route.fulfill({ status: 404, json: { error: 'Missing' } });
-	});
-	return { posted, threads, commentPages };
-}
+	image,
+	list,
+	mockApi,
+	serveClip,
+	video,
+} from './watchFixtures';
 
 test('cached public previews stop being served after hiding a video', async ({
 	request,
@@ -294,26 +171,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
 	});
 }
 
-// A short, silent clip with an orange first half and a blue second half.
-async function serveClip(page: Page) {
-	const body = await readFile('tests/fixtures/ambient.webm');
-	await page.route('**/test.webm', route => {
-		const range = route.request().headers().range;
-		const start = Number(range?.match(/^bytes=(\d+)-/)?.[1] ?? 0);
-		return route.fulfill({
-			status: range ? 206 : 200,
-			contentType: 'video/webm',
-			headers: {
-				'Accept-Ranges': 'bytes',
-				...(range && {
-					'Content-Range': `bytes ${start}-${body.length - 1}/${body.length}`,
-				}),
-			},
-			body: body.subarray(start),
-		});
-	});
-}
-
 async function openAmbientVideo(
 	page: Page,
 	reducedMotion: 'reduce' | 'no-preference' = 'no-preference',
@@ -365,6 +222,14 @@ test('playback controls restore the volume and speed across reloads', async ({
 	await page.getByRole('button', { name: 'Mute', exact: true }).click();
 	await expect(player).toHaveJSProperty('muted', true);
 	await expect(player).toHaveJSProperty('playbackRate', 0.75);
+	// The media element dispatches volumechange asynchronously.
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				JSON.parse(localStorage.getItem('viewtube:playback') ?? 'null'),
+			),
+		)
+		.toMatchObject({ muted: true, speed: 0.75, volume: 0.4 });
 	await page.reload();
 	await expect(player).toHaveJSProperty('muted', true);
 	await expect(speed).toHaveValue('0.75');
@@ -454,9 +319,13 @@ test('ambient mode follows the video and remembers the toggle', async ({
 	// Opposite corners of the diagonal gradient should cast different colors.
 	await expect.poll(() => color(1, 1)).toBeGreaterThan(100);
 	await expect.poll(() => color(62, 34)).toBeLessThan(-100);
-	await player.evaluate((el: HTMLVideoElement) => el.play());
-	await expect.poll(color).toBeGreaterThan(150);
-	await expect.poll(color).toBeLessThan(-80);
+	// Sample both halves of the short clip before the color changes again.
+	await player.evaluate((el: HTMLVideoElement) => {
+		el.playbackRate = 0.5;
+		return el.play();
+	});
+	await expect.poll(color, { intervals: [50] }).toBeGreaterThan(150);
+	await expect.poll(color, { intervals: [50] }).toBeLessThan(-80);
 	await player.evaluate((el: HTMLVideoElement) => el.pause());
 	await player.evaluate((el: HTMLVideoElement) => {
 		el.currentTime = 0.5;
@@ -536,6 +405,80 @@ for (const [viewer, action] of [
 		if (viewer) await expect(avatar).toHaveCSS('outline-style', 'none');
 	});
 }
+
+test('video actions and description follow the ambient mode toggle', async ({
+	page,
+}) => {
+	const { toggle } = await openAmbientVideo(page, 'no-preference', 6);
+	const description = page.getByRole('region', { name: 'Video description' });
+	const actions = ['Like', 'Dislike', 'Save', 'Subscribe'].map(name =>
+		page.getByRole('button', { name, exact: true }),
+	);
+	for (const element of [description, ...actions]) {
+		await expect(element).toHaveCSS(
+			'background-color',
+			'rgba(255, 255, 255, 0.1)',
+		);
+	}
+	for (const button of actions) {
+		await button.hover();
+		await expect(button).toHaveCSS(
+			'background-color',
+			'rgba(255, 255, 255, 0.18)',
+		);
+	}
+	await toggle.click();
+	for (const element of [description, ...actions]) {
+		await expect(element).toHaveCSS('background-color', 'rgb(33, 33, 33)');
+	}
+});
+
+test('comment fields and the Reply button follow the ambient mode toggle', async ({
+	page,
+}) => {
+	const { toggle } = await openAmbientVideo(page, 'no-preference', 6);
+	const replyButton = page
+		.getByRole('button', { name: 'Reply', exact: true })
+		.first();
+	await expect(replyButton).toHaveCSS(
+		'background-color',
+		'rgba(255, 255, 255, 0.1)',
+	);
+	await replyButton.hover();
+	await expect(replyButton).toHaveCSS(
+		'background-color',
+		'rgba(255, 255, 255, 0.18)',
+	);
+	await replyButton.click();
+	const comment = page.getByRole('textbox', { name: 'Add comment' });
+	const reply = page.getByRole('textbox', { name: 'Add reply' });
+	await expect(reply).toBeFocused();
+	for (const field of [comment, reply]) {
+		await expect(field).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.25)');
+	}
+	await toggle.click();
+	for (const field of [comment, reply]) {
+		await expect(field).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+	}
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await expect(replyButton).toHaveCSS('background-color', 'rgb(33, 33, 33)');
+});
+
+test('sidebar hover lets the ambient glow through in both sidebar sizes', async ({
+	page,
+}) => {
+	const { toggle } = await openAmbientVideo(page);
+	const home = page.getByRole('link', { name: 'Home', exact: true });
+	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await home.hover();
+	await expect(home).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.12)');
+	await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+	await home.hover();
+	await expect(home).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.12)');
+	await toggle.click();
+	await home.hover();
+	await expect(home).toHaveCSS('background-color', 'rgb(48, 48, 48)');
+});
 
 test('ambient layer stays aligned while scrolling and resizing the player', async ({
 	page,
@@ -1242,4 +1185,44 @@ test('a confirmed expired session redirects even if the cached session was valid
 	);
 	await page.goto('/liked-videos');
 	await expect(page).toHaveURL(/\/auth\/sign-in$/);
+});
+
+test('missing avatar keeps a visible channel link', async ({ page }) => {
+	await mockApi(page, 6);
+	await page.route('**/api/channels/6', route =>
+		route.fulfill({ json: { ...channel, id: 6, avatarUrl: null } }),
+	);
+	await page.goto('/channels/6');
+	const avatar = page
+		.getByRole('link', { name: 'Your channel' })
+		.locator('img');
+	await expect(avatar).toHaveAttribute('src', '/avatar-placeholder.svg');
+	await expect
+		.poll(() => avatar.evaluate(img => (img as HTMLImageElement).naturalWidth))
+		.toBeGreaterThan(0);
+	await expect(
+		page.locator('main header img[src="/avatar-placeholder.svg"]'),
+	).toBeVisible();
+});
+
+test('channel header offers a retry for temporary failures only', async ({
+	page,
+}) => {
+	await mockApi(page);
+	let status = 500;
+	await page.route('**/api/channels/2', route =>
+		route.fulfill({ status, json: { error: 'Unavailable' } }),
+	);
+	await page.goto('/channels/2');
+	const error = page
+		.getByRole('alert')
+		.filter({ hasText: 'Could not load channel' });
+	await expect(error).toBeVisible();
+	status = 404;
+	await error.getByRole('button', { name: 'Retry' }).click();
+	const unavailable = page
+		.getByRole('alert')
+		.filter({ hasText: 'Channel unavailable' });
+	await expect(unavailable).toBeVisible();
+	await expect(unavailable.getByRole('button')).toHaveCount(0);
 });
