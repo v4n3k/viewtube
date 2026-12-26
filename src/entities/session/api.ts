@@ -1,10 +1,4 @@
-import { http } from '@/shared/api';
-
-export interface Session {
-	userId: number;
-	login: string;
-	channelId: number | null;
-}
+import { http, type Session } from '@/shared/api';
 
 export const getSession = (
 	options: Pick<RequestInit, 'headers' | 'signal'> = {},

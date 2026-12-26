@@ -1,3 +1,9 @@
+export interface Session {
+	userId: number;
+	login: string;
+	channelId: number | null;
+}
+
 export interface PaginationParams {
 	page: number;
 	limit: number;

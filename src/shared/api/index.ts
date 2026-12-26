@@ -5,5 +5,6 @@ export {
 	nextPage,
 	type PaginatedResponse,
 	type PaginationParams,
+	type Session,
 } from './types';
 export { keys } from './keys';
