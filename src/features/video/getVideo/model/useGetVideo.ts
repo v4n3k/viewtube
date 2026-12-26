@@ -1,8 +1,8 @@
 'use client';
 
 import { useSession } from '@/entities/session';
-import { getVideoById } from '@/entities/video/api';
-import { isResourceUnavailableError, keys } from '@/shared/api';
+import { videoOptions } from '@/entities/video/api/queries';
+import { isResourceUnavailableError } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
 
 export function useGetVideo(videoId: number) {
@@ -11,8 +11,7 @@ export function useGetVideo(videoId: number) {
 	const valid = Number.isSafeInteger(videoId) && videoId > 0;
 
 	const query = useQuery({
-		queryKey: keys.video(videoId, viewer.channelId),
-		queryFn: ({ signal }) => getVideoById(videoId, signal),
+		...videoOptions(videoId, viewer.channelId),
 		select: data => ({ ...data, createdAt: new Date(data.createdAt) }),
 		enabled: valid && viewer.session !== undefined,
 	});

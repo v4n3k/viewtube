@@ -1,12 +1,16 @@
-import { PATH_GENERATORS } from '@/shared/config/routes';
+'use client';
+
 import { formatDate } from '@/shared/lib/format';
-import { Avatar, Button } from '@/shared/ui';
+import {
+	Button,
+	ChannelAvatar,
+	ChannelLink,
+	ChannelLinkProvider,
+} from '@/shared/ui';
 import { TrashIcon } from '@/shared/ui/icons';
 import clsx from 'clsx';
-import NextLink from 'next/link';
-
 import { FaCheck } from 'react-icons/fa6';
-import { Channel } from '../../model';
+import type { Channel } from '../../model';
 import styles from './MyChannelCard.module.css';
 
 interface MyChannelCardProps {
@@ -46,27 +50,29 @@ export const MyChannelCard = ({
 		<li className={clsx(styles.channelCard, { [styles.selected]: isSelected })}>
 			<div className={styles.content}>
 				<div className={styles.main}>
-					<Avatar className={styles.avatar} src={avatarUrl} />
-					<div className={styles.details}>
-						<h2 className={styles.name}>
-							<NextLink
-								href={PATH_GENERATORS.channel(id)}
-								className={styles.cardLink}
-								prefetch={false}
-							>
-								{name}
-							</NextLink>
-						</h2>
-						<ul className={styles.stats}>
-							<li className={styles.statItem}>
-								{subscribersCount} subscribers
-							</li>
-							<li className={styles.statItem}>{videosCount} videos</li>
-						</ul>
-						<p className={styles.createdAt}>
-							Created at {formatDate(new Date(createdAt))}
-						</p>
-					</div>
+					<ChannelLinkProvider channelId={id}>
+						<ChannelAvatar className={styles.avatar} src={avatarUrl} />
+						<div className={styles.details}>
+							<h2 className={styles.name}>
+								<ChannelLink
+									variant='unstyled'
+									className={styles.cardLink}
+									prefetch={false}
+								>
+									{name}
+								</ChannelLink>
+							</h2>
+							<ul className={styles.stats}>
+								<li className={styles.statItem}>
+									{subscribersCount} subscribers
+								</li>
+								<li className={styles.statItem}>{videosCount} videos</li>
+							</ul>
+							<p className={styles.createdAt}>
+								Created at {formatDate(new Date(createdAt))}
+							</p>
+						</div>
+					</ChannelLinkProvider>
 				</div>
 
 				<p className={styles.description}>{description}</p>

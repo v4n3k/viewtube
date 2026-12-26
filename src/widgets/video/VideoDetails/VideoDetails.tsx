@@ -5,31 +5,34 @@ import styles from './VideoDetails.module.css';
 
 interface VideoDetailsProps {
 	video: Video;
-	renderChannelOverview: () => ReactNode;
-	renderVideoActions: () => ReactNode;
+	channelOverview: ReactNode;
+	videoActions: ReactNode;
 }
 
 export const VideoDetails = ({
 	video,
-	renderChannelOverview,
-	renderVideoActions,
+	channelOverview,
+	videoActions,
 }: VideoDetailsProps) => {
 	const { title, description, views, createdAt } = video;
 
 	return (
-		<div className={styles.videoDetails}>
+		<div className={styles.videoDetails} data-video-details>
 			<h2 className={styles.title}>{title}</h2>
 			<div className={styles.channelAndActions}>
-				{renderChannelOverview()}
-				<div className={styles.actionsContainer}>{renderVideoActions()}</div>
+				{channelOverview}
+				<div className={styles.actionsContainer}>{videoActions}</div>
 			</div>
-			<div className={styles.descriptionWrapper}>
+			<section
+				className={styles.descriptionWrapper}
+				aria-label='Video description'
+			>
 				<div className={styles.viewsAndDate}>
 					<span>{views} views</span>
 					<RelativeTime date={createdAt} />
 				</div>
 				<ExpandableText maxLines={2}>{description}</ExpandableText>
-			</div>
+			</section>
 		</div>
 	);
 };

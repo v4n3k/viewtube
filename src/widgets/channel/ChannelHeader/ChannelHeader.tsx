@@ -1,12 +1,14 @@
 'use client';
 
-import { errors, loadError } from '@/shared/lib/errors';
-import { useSession } from '@/entities/session';
-import { HttpError } from '@/shared/api';
-import { PATH_GENERATORS } from '@/shared/config/routes';
+import type { ChannelDetailsDTO } from '@/entities/channel/model';
 import { ChannelBanner } from '@/entities/channel/ui';
+import { useSession } from '@/entities/session';
 import { useGetChannel } from '@/features/channel/getChannel';
 import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
+import { PATH_GENERATORS } from '@/shared/config/routes';
+import { avatarTransition } from '@/shared/lib/avatarTransition';
+import { errors, loadError } from '@/shared/lib/errors';
+import { useTransitionImage } from '@/shared/lib/useTransitionImage';
 import {
 	Avatar,
 	Button,
@@ -18,63 +20,94 @@ import {
 } from '@/shared/ui';
 import { EditIcon, SwitchIcon } from '@/shared/ui/icons';
 import { useRouter } from 'next/navigation';
+import { ViewTransition } from 'react';
 import styles from './ChannelHeader.module.css';
 
 const ICON_SIZE = 16;
 
-export const ChannelHeader = ({
-	channelId: paramsChannelId,
-}: {
-	channelId: number;
-}) => {
-	const router = useRouter();
+function ChannelHeaderAvatar({ src, name }: { src?: string; name?: string }) {
+	return (
+		<ViewTransition {...avatarTransition(name)}>
+			<Avatar size='2xl' src={src ?? null} loading='eager' />
+		</ViewTransition>
+	);
+}
 
+function ChannelHeaderError({
+	failure,
+	refetch,
+	isFetching,
+}: ReturnType<typeof useGetChannel>) {
+	if (!failure) return <ErrorState message={errors.channelUnavailable} />;
+
+	return (
+		<ErrorState
+			message={
+				failure === 'session' ? errors.sessionCheck : loadError('channel')
+			}
+			onRetry={() => refetch()}
+			isRetrying={isFetching}
+		/>
+	);
+}
+
+export function ChannelHeader({ channelId }: { channelId: number }) {
+	const avatar = useTransitionImage(PATH_GENERATORS.channel(channelId));
 	const viewer = useSession();
-	const { channelId } = viewer;
+	const query = useGetChannel(channelId, viewer);
+	const channel = query.data;
 
+	if (!channel && !query.isLoading) return <ChannelHeaderError {...query} />;
+	if (!channel && !avatar?.src) return <CircularLoader onFullScreen />;
+
+	// Keep the same transition target mounted when the skeleton resolves.
+	return (
+		<>
+			<header className={styles.container} aria-busy={!channel}>
+				{channel ? (
+					<ChannelBanner url={channel.bannerUrl} />
+				) : (
+					<div className={styles.bannerSkeleton} />
+				)}
+				<div className={styles.channelInfo}>
+					<ChannelHeaderAvatar
+						src={channel ? channel.avatarUrl : avatar?.src}
+						name={avatar?.name}
+					/>
+					{channel ? (
+						<ChannelInfo channel={channel} viewerChannelId={viewer.channelId} />
+					) : (
+						<div className={styles.infoSkeleton} />
+					)}
+				</div>
+			</header>
+			{channel && <Divider />}
+		</>
+	);
+}
+
+function ChannelInfo({
+	channel,
+	viewerChannelId,
+}: {
+	channel: ChannelDetailsDTO;
+	viewerChannelId: number | null;
+}) {
+	const router = useRouter();
 	const {
-		data: channel,
-		isLoading,
-		isFetching,
-		isError,
-		error,
-		refetch,
-	} = useGetChannel(paramsChannelId, viewer);
-
-	if (
-		isError &&
-		!channel &&
-		!(error instanceof HttpError && error.status === 404)
-	)
-		return (
-			<ErrorState
-				message={loadError('channel')}
-				onRetry={() => refetch()}
-				isRetrying={isFetching}
-			/>
-		);
-	if (!channel && !isLoading)
-		return <ErrorState message={errors.channelUnavailable} />;
-
-	if (!channel || isLoading) {
-		return <CircularLoader onFullScreen />;
-	}
-
-	const {
+		id: channelId,
 		name,
 		description,
-		avatarUrl,
-		bannerUrl,
 		subscribersCount,
 		videosCount,
 		isSubscribed,
 	} = channel;
 
-	const isOwner = paramsChannelId === channelId;
-	const isGuest = !!channelId && paramsChannelId !== channelId;
+	const isOwner = channelId === viewerChannelId;
+	const canSubscribe = viewerChannelId !== null && !isOwner;
 
 	const handleEditClick = () => {
-		router.push(PATH_GENERATORS.editChannel(paramsChannelId));
+		router.push(PATH_GENERATORS.editChannel(channelId));
 	};
 
 	const handleSwitchClick = () => {
@@ -82,49 +115,38 @@ export const ChannelHeader = ({
 	};
 
 	return (
-		<>
-			<header className={styles.channelHeader}>
-				<div className={styles.container}>
-					<ChannelBanner url={bannerUrl} />
-					<div className={styles.channelInfo}>
-						<Avatar size='2xl' src={avatarUrl} />
-						<div className={styles.info}>
-							<h2 className={styles.name}>{name}</h2>
-							<div className={styles.stats}>
-								<span>{subscribersCount} subscribers</span>
-								<span>•</span>
-								<span>{videosCount} videos</span>
-							</div>
-							<ExpandableText maxLines={2}>{description}</ExpandableText>
+		<div className={styles.info}>
+			<h2 className={styles.name}>{name}</h2>
+			<div className={styles.stats}>
+				<span>{subscribersCount} subscribers</span>
+				<span>•</span>
+				<span>{videosCount} videos</span>
+			</div>
+			<ExpandableText maxLines={2}>{description}</ExpandableText>
 
-							<Show when={isGuest}>
-								<SubscribeToChannelButton
-									isSubscribed={isSubscribed}
-									subscribedToChannelId={paramsChannelId}
-								/>
-							</Show>
+			<Show when={canSubscribe}>
+				<SubscribeToChannelButton
+					isSubscribed={isSubscribed}
+					subscribedToChannelId={channelId}
+				/>
+			</Show>
 
-							<Show when={isOwner}>
-								<div className={styles.channelActions}>
-									<Button onClick={handleSwitchClick}>
-										<SwitchIcon size={ICON_SIZE} />
-										Switch Channel
-									</Button>
-									<Button
-										background='outlined'
-										variant='secondary'
-										onClick={handleEditClick}
-									>
-										<EditIcon size={ICON_SIZE} />
-										Edit Channel
-									</Button>
-								</div>
-							</Show>
-						</div>
-					</div>
+			<Show when={isOwner}>
+				<div className={styles.channelActions}>
+					<Button onClick={handleSwitchClick}>
+						<SwitchIcon size={ICON_SIZE} />
+						Switch Channel
+					</Button>
+					<Button
+						background='outlined'
+						variant='secondary'
+						onClick={handleEditClick}
+					>
+						<EditIcon size={ICON_SIZE} />
+						Edit Channel
+					</Button>
 				</div>
-			</header>
-			<Divider />
-		</>
+			</Show>
+		</div>
 	);
-};
+}

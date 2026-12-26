@@ -3,9 +3,11 @@
 import { useSession } from '@/entities/session';
 import { useGetVideo } from '@/features/video/getVideo';
 import { errors } from '@/shared/lib/errors';
-import { CircularLoader, ErrorState } from '@/shared/ui';
+import { useAfterPaint } from '@/shared/lib/useAfterPaint';
+import { ErrorState } from '@/shared/ui';
 import { CommentsSection } from '@/widgets/comment/CommentsSection';
 import { VideoSection } from '@/widgets/video/VideoSection';
+import { useWatchTransition } from './useWatchTransition';
 import styles from './WatchPage.module.css';
 
 export function WatchPage({ videoId }: { videoId: number }) {
@@ -18,10 +20,10 @@ export function WatchPage({ videoId }: { videoId: number }) {
 		refetch,
 		renewSource,
 	} = useGetVideo(videoId);
+	const { opening, thumbnail } = useWatchTransition(videoId);
+	const showDetails = useAfterPaint(!opening && !!video);
 
-	if (isLoading) return <CircularLoader />;
-
-	if (!video)
+	if (!opening && !video && !isLoading) {
 		return (
 			<ErrorState
 				message={errors.videoUnavailable}
@@ -29,20 +31,25 @@ export function WatchPage({ videoId }: { videoId: number }) {
 				isRetrying={isFetching}
 			/>
 		);
+	}
 
 	return (
 		<div className={styles.page}>
 			<VideoSection
-				video={video}
+				videoId={videoId}
+				video={opening ? undefined : video}
+				thumbnail={thumbnail}
+				showDetails={showDetails}
 				currentChannelId={channelId}
 				renewSource={renewSource}
 			/>
-			<CommentsSection
-				key={video.id}
-				videoId={video.id}
-				allowComments={video.allowComments}
-				canComment={channelId !== null}
-			/>
+			{showDetails && video && (
+				<CommentsSection
+					videoId={video.id}
+					allowComments={video.allowComments}
+					canComment={channelId !== null}
+				/>
+			)}
 		</div>
 	);
 }

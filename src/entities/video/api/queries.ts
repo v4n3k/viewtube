@@ -6,12 +6,24 @@ import {
 } from '@/shared/api';
 import {
 	infiniteQueryOptions,
+	queryOptions,
 	type QueryClient,
 	type InfiniteData,
 } from '@tanstack/react-query';
 import type { VideoCardDTO, VideoDetailsDTO } from '../model';
 
-import { getFeed, getMyVideos, getRecommendedVideos } from './api';
+import {
+	getFeed,
+	getMyVideos,
+	getRecommendedVideos,
+	getVideoById,
+} from './api';
+
+export const videoOptions = (id: number, viewer: number | null) =>
+	queryOptions({
+		queryKey: keys.video(id, viewer),
+		queryFn: ({ signal }) => getVideoById(id, signal),
+	});
 
 const pagination = { initialPageParam: 1, getNextPageParam: nextPage };
 

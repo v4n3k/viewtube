@@ -1,12 +1,13 @@
 'use client';
 
+import { returnFromVideo } from '@/entities/video/lib/transitions';
 import { useSession } from '@/entities/session';
 import { useSignOut } from '@/features/auth/signOut/useSignOut';
 import { useGetChannel } from '@/features/channel/getChannel';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { useSidebarStore, withViewTransition } from '@/shared/lib';
 import { Avatar, Button, Link, Show } from '@/shared/ui';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { GoPlus } from 'react-icons/go';
 import {
 	TbLayoutSidebarLeftCollapse,
@@ -18,6 +19,7 @@ import { SearchBox } from './SearchBox';
 export const Header = () => {
 	const signOut = useSignOut();
 	const router = useRouter();
+	const pathname = usePathname();
 	const viewer = useSession();
 	const { channelId, isAuth, isPending, isError } = viewer;
 
@@ -59,6 +61,7 @@ export const Header = () => {
 				<Link
 					className={styles.logo}
 					href={PATH_GENERATORS.home()}
+					transitionTypes={returnFromVideo(pathname)}
 					variant='text'
 				>
 					ViewTube

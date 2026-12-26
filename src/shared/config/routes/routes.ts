@@ -24,3 +24,11 @@ export const ROUTE_TEMPLATES = {
 	// with query params (base path)
 	SEARCH_RESULTS: '/results',
 } as const;
+
+const watchVideoPath = new RegExp(
+	'^' + ROUTE_TEMPLATES.WATCH_VIDEO.replace('[videoId]', '\\d+') + '$',
+);
+
+export function isWatchVideoPath(pathname: string | null) {
+	return pathname !== null && watchVideoPath.test(pathname);
+}

@@ -18,7 +18,7 @@ export function CommentsSection({
 	}
 
 	return (
-		<section className={styles.section} aria-label='Comments'>
+		<section className={styles.section} aria-label='Comments' data-comments>
 			{canComment && <CreateCommentForm videoId={videoId} />}
 			<CommentsList videoId={videoId} canComment={canComment} />
 		</section>

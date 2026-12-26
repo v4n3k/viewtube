@@ -1,15 +1,14 @@
-import { PATH_GENERATORS } from '@/shared/config/routes';
-import { Channel } from '@/entities/channel/model';
+import type { Channel } from '@/entities/channel/model';
 import { formatNumber } from '@/shared/lib';
-import { Avatar, Link } from '@/shared/ui';
-import { ReactNode } from 'react';
+import { ChannelAvatar, ChannelLink, ChannelLinkProvider } from '@/shared/ui';
+import type { ReactNode } from 'react';
 import styles from './ChannelOverview.module.css';
 
 interface ChannelOverviewProps extends Pick<
 	Channel,
 	'id' | 'avatarUrl' | 'name' | 'subscribersCount'
 > {
-	renderSubscriptionButton: () => ReactNode;
+	subscriptionButton?: ReactNode;
 }
 
 export const ChannelOverview = ({
@@ -17,22 +16,22 @@ export const ChannelOverview = ({
 	avatarUrl,
 	name,
 	subscribersCount,
-	renderSubscriptionButton,
+	subscriptionButton,
 }: ChannelOverviewProps) => {
 	const formattedSubscribersCount = formatNumber(subscribersCount);
 
 	return (
 		<div className={styles.channelOverview}>
-			<Link href={PATH_GENERATORS.channel(id)} variant='text'>
-				<Avatar src={avatarUrl} size='xl' />
-			</Link>
-			<div>
-				<Link href={PATH_GENERATORS.channel(id)} variant='text'>
-					{name}
-				</Link>
-				<span>{formattedSubscribersCount} subscribers</span>
-			</div>
-			{renderSubscriptionButton()}
+			<ChannelLinkProvider channelId={id}>
+				<ChannelLink aria-label={`Open channel ${name}`}>
+					<ChannelAvatar src={avatarUrl} size='xl' />
+				</ChannelLink>
+				<div>
+					<ChannelLink>{name}</ChannelLink>
+					<span>{formattedSubscribersCount} subscribers</span>
+				</div>
+			</ChannelLinkProvider>
+			{subscriptionButton}
 		</div>
 	);
 };

@@ -1,81 +1,70 @@
 'use client';
 
-import { ChannelOverview } from '@/entities/channel/ui';
 import type { Video } from '@/entities/video/model';
+import { videoTransition } from '@/entities/video/lib/transitions';
 import { VideoPlayer } from '@/entities/video/ui/VideoPlayer';
-import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
 import { useAddVideoToHistory } from '@/features/video/addVideoToHistory';
-import { ReactionButtons } from '@/features/video/ReactionButtons';
-import { SaveButton } from '@/features/video/saveVideo';
-import { Show } from '@/shared/ui';
-import { VideoDetails } from '../VideoDetails';
+import { MediaImage } from '@/shared/ui';
+import { ViewTransition } from 'react';
+import { VideoSectionDetails } from './VideoSectionDetails';
 import styles from './VideoSection.module.css';
 
 interface VideoSectionProps {
-	video: Video;
+	videoId: number;
+	video: Video | undefined;
+	thumbnail?: string;
+	showDetails: boolean;
 	currentChannelId: number | null;
 	renewSource: () => Promise<string | undefined>;
 }
 
 export const VideoSection = ({
+	videoId,
 	video,
+	thumbnail,
+	showDetails,
 	currentChannelId,
 	renewSource,
 }: VideoSectionProps) => {
 	const { addVideoToHistory } = useAddVideoToHistory();
-	const { id: videoId, isSaved, channel, videoUrl } = video;
-
-	const {
-		id: channelId,
-		name,
-		avatarUrl,
-		subscribersCount,
-		isSubscribed,
-	} = channel;
-
-	const handleAddVideoToHistory = () => {
-		addVideoToHistory(videoId);
-	};
-
-	const canSubscribe = !!currentChannelId && currentChannelId !== channelId;
 
 	return (
 		<div className={styles.videoSection}>
-			<VideoPlayer
-				key={videoId}
-				src={videoUrl}
-				previewUrl={video.previewUrl}
-				onWatch={handleAddVideoToHistory}
-				renewSource={renewSource}
-			/>
+			<ViewTransition {...videoTransition(videoId)}>
+				<div className={styles.frame} aria-busy={!video}>
+					{thumbnail && (
+						<MediaImage
+							fill
+							loading='eager'
+							className={styles.preview}
+							src={thumbnail}
+							alt=''
+						/>
+					)}
+					{video && (
+						<VideoPlayer
+							src={video.videoUrl}
+							previewUrl={video.previewUrl}
+							initialPoster={thumbnail}
+							onWatch={() => addVideoToHistory(videoId)}
+							renewSource={renewSource}
+						/>
+					)}
+				</div>
+			</ViewTransition>
 
-			<VideoDetails
-				video={video}
-				renderChannelOverview={() => (
-					<ChannelOverview
-						id={channelId}
-						name={name}
-						avatarUrl={avatarUrl}
-						subscribersCount={subscribersCount}
-						renderSubscriptionButton={() => (
-							<Show when={canSubscribe}>
-								<SubscribeToChannelButton
-									isSubscribed={isSubscribed}
-									subscribedToChannelId={channelId}
-								/>
-							</Show>
-						)}
-					/>
-				)}
-				renderVideoActions={() =>
-					currentChannelId && (
-						<>
-							<ReactionButtons video={video} />
-							<SaveButton videoId={videoId} isSaved={isSaved} />
-						</>
-					)
-				}
-			/>
+			{showDetails && video ? (
+				<VideoSectionDetails
+					video={video}
+					currentChannelId={currentChannelId}
+				/>
+			) : (
+				<div
+					role='status'
+					aria-label='Loading video'
+					className={styles.skeleton}
+				/>
+			)}
 		</div>
 	);
 };

@@ -1,3 +1,5 @@
+import { returnFromVideo } from '@/entities/video/lib/transitions';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { chartInterval } from '@/shared/lib/useChartTimeRange/useChartTimeRange';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient, dehydrate, hydrate } from '@tanstack/react-query';
@@ -220,4 +222,17 @@ it('upload only refreshes the affected catalogs', async () => {
 		expect(client.getQueryState(key)?.isInvalidated).toBe(false);
 	for (const key of affected)
 		expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it('only starts a return transition from a video watch page', () => {
+	expect(returnFromVideo(PATH_GENERATORS.video(17))).toEqual(['close-video']);
+	for (const path of [
+		null,
+		'/',
+		PATH_GENERATORS.videoStats(17),
+		PATH_GENERATORS.video('invalid'),
+		PATH_GENERATORS.channel(17),
+	]) {
+		expect(returnFromVideo(path)).toBeUndefined();
+	}
 });

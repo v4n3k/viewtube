@@ -3,3 +3,22 @@
 	flex-direction: column;
 	gap: var(--spacing-md);
 }
+
+.frame {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--border-radius-lg);
+	background: var(--color-button-background);
+	overflow: hidden;
+}
+
+.preview {
+	object-fit: cover;
+}
+
+.skeleton {
+	width: min(65%, 560px);
+	height: 28px;
+	border-radius: var(--border-radius-sm);
+	background: var(--color-button-background);
+}

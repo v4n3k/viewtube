@@ -2,8 +2,8 @@
 
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
-import { formatDuration, formatViews } from '@/entities/video/lib';
-import { Button, Link, MediaImage, Toggle } from '@/shared/ui';
+import { formatViews } from '@/entities/video/lib';
+import { Button, Toggle } from '@/shared/ui';
 import { EditIcon, TrashIcon } from '@/shared/ui/icons';
 import { useRouter } from 'next/navigation';
 import { memo } from 'react';
@@ -12,6 +12,7 @@ import type {
 	MyVideoDTO,
 	VisibilityHandler,
 } from '@/entities/video/model';
+import { VideoPreview, VideoTitleLink } from '../VideoPreview';
 import styles from './MyVideoCard.module.css';
 
 interface MyVideoCardProps {
@@ -35,8 +36,6 @@ export const MyVideoCard = memo(function MyVideoCard({
 		id,
 		title,
 		description,
-		previewUrl,
-		duration,
 		createdAt,
 		views,
 		commentsCount,
@@ -61,30 +60,18 @@ export const MyVideoCard = memo(function MyVideoCard({
 
 	return (
 		<li className={styles.myVideoCard}>
-			<div className={styles.previewContainer}>
-				<MediaImage
-					sizes='240px'
-					fill
-					className={styles.preview}
-					src={previewUrl}
-					alt={title}
-				/>
-				<span className={styles.duration}>{formatDuration(duration)}</span>
-			</div>
-
-			<div className={styles.titleAndDescription}>
-				<h3 className={styles.title}>
-					<Link
-						variant='unstyled'
-						href={PATH_GENERATORS.video(id)}
-						className={styles.cardLink}
-						prefetch={false}
-					>
-						{title}
-					</Link>
-				</h3>
-				<p className={styles.description}>{description}</p>
-			</div>
+			<VideoPreview
+				video={video}
+				className={styles.previewContainer}
+				sizes='240px'
+			>
+				<div className={styles.titleAndDescription}>
+					<h3 className={styles.title}>
+						<VideoTitleLink>{title}</VideoTitleLink>
+					</h3>
+					<p className={styles.description}>{description}</p>
+				</div>
+			</VideoPreview>
 
 			<div className={styles.stats}>
 				<span>{formatDate(new Date(createdAt))}</span>

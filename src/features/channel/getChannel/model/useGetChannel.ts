@@ -2,7 +2,7 @@
 
 import { getChannel } from '@/entities/channel/api';
 import type { useSession } from '@/entities/session';
-import { keys } from '@/shared/api';
+import { HttpError, keys } from '@/shared/api';
 import { useQuery } from '@tanstack/react-query';
 
 export function useGetChannel(
@@ -17,14 +17,23 @@ export function useGetChannel(
 		enabled: valid && viewer.session !== undefined,
 	});
 
-	const sessionFailed = viewer.isError && viewer.session === undefined;
+	if (valid && viewer.isError && viewer.session === undefined) {
+		return {
+			data: undefined,
+			isLoading: false,
+			isFetching: viewer.isFetching,
+			failure: 'session' as const,
+			refetch: viewer.refetch,
+		};
+	}
 
+	const notFound =
+		query.error instanceof HttpError && query.error.status === 404;
 	return {
-		data: query.data,
+		data: notFound ? undefined : query.data,
 		isFetching: query.isFetching,
 		isLoading: valid && (viewer.isPending || query.isLoading),
-		isError: sessionFailed || query.isError,
-		error: query.error,
-		refetch: sessionFailed ? viewer.refetch : query.refetch,
+		failure: query.isError && !notFound ? ('channel' as const) : undefined,
+		refetch: query.refetch,
 	};
 }

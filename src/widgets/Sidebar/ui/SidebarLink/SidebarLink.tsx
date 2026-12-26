@@ -1,5 +1,6 @@
 'use client';
 
+import { returnFromVideo } from '@/entities/video/lib/transitions';
 import { useSidebarStore } from '@/shared/lib';
 import { Link, Show } from '@/shared/ui';
 import clsx from 'clsx';
@@ -31,6 +32,7 @@ export const SidebarLink = ({
 					[styles.expanded]: isSidebarExpanded,
 				})}
 				href={href}
+				transitionTypes={returnFromVideo(pathname)}
 				aria-label={typeof children === 'string' ? children : undefined}
 				active={href === pathname}
 			>

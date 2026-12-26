@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
-import { PATH_GENERATORS } from '@/shared/config/routes';
-import { Avatar, Link, ExpandableText, RelativeTime } from '@/shared/ui';
+import {
+	ChannelAvatar,
+	ChannelLink,
+	ChannelLinkProvider,
+	ExpandableText,
+	RelativeTime,
+} from '@/shared/ui';
 import type { Comment } from '../../model';
 import styles from './CommentItem.module.css';
 
@@ -12,22 +17,26 @@ export function CommentItem({
 	children?: ReactNode;
 }) {
 	const { channel, createdAt, text } = comment;
+
 	return (
 		<li className={styles.commentItem}>
 			<div className={styles.container}>
-				<Link href={PATH_GENERATORS.channel(channel.id)} variant='text'>
-					<Avatar src={channel.avatarUrl ?? ''} alt={channel.name} size='lg' />
-				</Link>
-
-				<div className={styles.content}>
-					<div className={styles.header}>
-						<Link href={PATH_GENERATORS.channel(channel.id)} variant='text'>
-							{channel.name}
-						</Link>
-						<RelativeTime className={styles.date} date={createdAt} />
+				<ChannelLinkProvider channelId={channel.id}>
+					<ChannelLink aria-label={`Open channel ${channel.name}`}>
+						<ChannelAvatar
+							src={channel.avatarUrl}
+							alt={channel.name}
+							size='lg'
+						/>
+					</ChannelLink>
+					<div className={styles.content}>
+						<div className={styles.header}>
+							<ChannelLink>{channel.name}</ChannelLink>
+							<RelativeTime className={styles.date} date={createdAt} />
+						</div>
+						<ExpandableText textClassName={styles.text}>{text}</ExpandableText>
 					</div>
-					<ExpandableText textClassName={styles.text}>{text}</ExpandableText>
-				</div>
+				</ChannelLinkProvider>
 			</div>
 
 			{children}
