@@ -1,4 +1,5 @@
 .header {
+	--sign-out-background: var(--color-accent);
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -18,12 +19,27 @@
 	padding: var(--spacing-md);
 }
 
+.header .logo {
+	font-weight: var(--header-logo-weight, var(--font-weight-sm));
+}
+
+.header .logo:not(:hover) {
+	color: var(--header-logo-color, var(--color-secondary));
+}
+
+.header button.signOut {
+	--color-accent: var(--sign-out-background);
+	border-color: var(--sign-out-border, var(--color-accent));
+	color: var(--sign-out-color, var(--color-text-white));
+}
+
 .avatarLink {
 	margin-inline-end: var(--spacing-sm);
 }
 
 .avatar {
 	cursor: pointer;
+	outline: var(--header-avatar-outline, none);
 }
 
 @media (max-width: 900px) {

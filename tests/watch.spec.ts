@@ -317,12 +317,13 @@ async function serveClip(page: Page) {
 async function openAmbientVideo(
 	page: Page,
 	reducedMotion: 'reduce' | 'no-preference' = 'no-preference',
+	viewer: number | null = null,
 ) {
 	await page.emulateMedia({
 		colorScheme: 'dark',
 		reducedMotion,
 	});
-	await mockApi(page);
+	await mockApi(page, viewer);
 	await page.route('**/api/videos/17', route =>
 		route.fulfill({ json: { ...video, previewUrl: '/poster.svg' } }),
 	);
@@ -424,7 +425,17 @@ test('ambient mode follows the video and remembers the toggle', async ({
 	page,
 }) => {
 	const { toggle, glow, player } = await openAmbientVideo(page);
+	const search = page.getByRole('searchbox');
+	const searchButton = page.getByRole('button', {
+		name: 'Search',
+		exact: true,
+	});
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.25)');
+	await expect(searchButton).toHaveCSS(
+		'background-color',
+		'rgba(255, 255, 255, 0.1)',
+	);
 	await expect(page.getByRole('main').locator('canvas')).toHaveCount(0);
 	await expect(page.getByRole('banner')).toHaveCSS(
 		'background-color',
@@ -453,6 +464,8 @@ test('ambient mode follows the video and remembers the toggle', async ({
 	await expect.poll(color).toBeGreaterThan(150);
 	await toggle.click();
 	await expect(glow).toHaveCount(0);
+	await expect(search).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+	await expect(searchButton).toHaveCSS('background-color', 'rgb(33, 33, 33)');
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 	await toggle.click();
@@ -470,6 +483,59 @@ test('ambient mode follows the video and remembers the toggle', async ({
 	);
 	expect(await page.pageErrors()).toEqual([]);
 });
+
+for (const [viewer, action] of [
+	[null, 'Sign in'],
+	[0, 'Create channel'],
+	[6, 'Upload video'],
+] as const) {
+	test(`ambient header adapts to ${action} and resets when disabled`, async ({
+		page,
+	}) => {
+		const { toggle } = await openAmbientVideo(page, 'no-preference', viewer);
+		const header = page.getByRole('banner');
+		const button = header.getByRole('button', { name: action });
+		const logo = header.getByRole('link', { name: 'ViewTube' });
+		const signOut = header.getByRole('button', { name: 'Sign out' });
+		const avatar = header
+			.getByRole('link', { name: 'Your channel' })
+			.locator('img');
+		await expect(button).toHaveCSS(
+			'background-color',
+			'rgba(255, 255, 255, 0.1)',
+		);
+		await expect(logo).toHaveCSS('color', 'rgb(255, 255, 255)');
+		await expect(logo).toHaveCSS('font-weight', '600');
+		if (viewer !== null) {
+			await expect(signOut).toHaveCSS(
+				'background-color',
+				'rgba(255, 5, 5, 0.2)',
+			);
+			await expect(signOut).toHaveCSS('color', 'rgb(255, 186, 186)');
+		}
+		if (viewer) {
+			await expect(avatar).toHaveCSS('outline-style', 'solid');
+			await expect(avatar).toHaveCSS('outline-width', '1px');
+		}
+		for (const control of [
+			button,
+			header.getByRole('button', { name: 'Toggle sidebar' }),
+		]) {
+			await control.hover();
+			await expect(control).toHaveCSS(
+				'background-color',
+				'rgba(255, 255, 255, 0.18)',
+			);
+		}
+		await toggle.click();
+		await expect(button).toHaveCSS('background-color', 'rgb(33, 33, 33)');
+		await expect(logo).toHaveCSS('color', 'rgb(170, 170, 170)');
+		await expect(logo).toHaveCSS('font-weight', '400');
+		if (viewer !== null)
+			await expect(signOut).toHaveCSS('background-color', 'rgb(255, 5, 5)');
+		if (viewer) await expect(avatar).toHaveCSS('outline-style', 'none');
+	});
+}
 
 test('ambient layer stays aligned while scrolling and resizing the player', async ({
 	page,

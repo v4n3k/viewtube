@@ -56,7 +56,11 @@ export const Header = () => {
 						<TbLayoutSidebarLeftExpand size={24} />
 					)}
 				</Button>
-				<Link href={PATH_GENERATORS.home()} variant='text'>
+				<Link
+					className={styles.logo}
+					href={PATH_GENERATORS.home()}
+					variant='text'
+				>
 					ViewTube
 				</Link>
 			</div>
@@ -95,6 +99,7 @@ export const Header = () => {
 				</Show>
 				<Show when={isAuth}>
 					<Button
+						className={styles.signOut}
 						onClick={() => signOut.mutate()}
 						isLoading={signOut.isPending}
 						variant='danger'
