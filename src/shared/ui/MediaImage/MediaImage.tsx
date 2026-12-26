@@ -1,6 +1,8 @@
+import type { Ref } from 'react';
 import Image, { type ImageProps } from 'next/image';
 
-type MediaImageProps = Omit<ImageProps, 'src' | 'unoptimized'> & {
+type MediaImageProps = Omit<ImageProps, 'src'> & {
+	ref?: Ref<HTMLImageElement>;
 	src: string;
 };
 
@@ -12,7 +14,7 @@ export function MediaImage({ src, alt, ...props }: MediaImageProps) {
 			{...props}
 			src={src}
 			alt={alt}
-			unoptimized={!src.startsWith('/media/')}
+			unoptimized={props.unoptimized || !src.startsWith('/media/')}
 		/>
 	);
 }
