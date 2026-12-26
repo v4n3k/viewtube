@@ -6,3 +6,9 @@
 	filter: blur(clamp(32px, 5vw, 88px)) saturate(1.65);
 	opacity: calc(0.65 * var(--ambient-visibility, 0));
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	.glow {
+		transition: opacity 350ms ease-out;
+	}
+}

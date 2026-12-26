@@ -1,6 +1,7 @@
 'use client';
 
 import { useThemeStore } from '@/shared/lib/theme';
+import { useAfterPaint } from '@/shared/lib/useAfterPaint';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TbBulb, TbBulbOff } from 'react-icons/tb';
@@ -27,13 +28,14 @@ export function AmbientMode({ video, previewUrl }: AmbientModeProps) {
 	const { layer, container } = useContext(AmbientLayerContext);
 	const dark = useThemeStore(state => state.theme === 'dark');
 	const [enabled, setEnabled] = useState(getPreference);
+	const showGlow = useAfterPaint(dark && enabled && !!layer);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (canvas && container && layer && dark && enabled)
+		if (canvas && container && showGlow)
 			return startAmbientMode(video, canvas, container, previewUrl);
-	}, [video, layer, container, dark, enabled, previewUrl]);
+	}, [video, layer, container, showGlow, previewUrl]);
 
 	if (!dark || !layer) return null;
 
@@ -57,7 +59,7 @@ export function AmbientMode({ video, previewUrl }: AmbientModeProps) {
 			>
 				{enabled ? <TbBulb aria-hidden /> : <TbBulbOff aria-hidden />}
 			</button>
-			{enabled &&
+			{showGlow &&
 				createPortal(
 					<canvas
 						ref={canvasRef}

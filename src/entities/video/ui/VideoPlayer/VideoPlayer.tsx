@@ -3,26 +3,42 @@
 import { errors } from '@/shared/lib/errors';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import clsx from 'clsx';
-import dynamic from 'next/dynamic';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { VideoSkinProps } from './VideoSkin';
+import { loadVideoSkin } from './loadVideoSkin';
 import { restorePreferences, savePreferences } from './preferences';
+import { usePoster } from './usePoster';
 import styles from './VideoPlayer.module.css';
 
 function NativeVideo({ videoRef, ...props }: VideoSkinProps) {
 	return <video {...props} ref={videoRef} controls />;
 }
 
-const VideoSkin = dynamic<VideoSkinProps>(
-	() =>
-		import('./VideoSkin').then(mod => mod.VideoSkin).catch(() => NativeVideo),
-	{ ssr: false },
-);
+// Reveal the preloaded skin as soon as it resolves, without a second Suspense reveal.
+function VideoSkin(props: VideoSkinProps) {
+	const [Skin, setSkin] = useState<typeof NativeVideo>();
+	useEffect(() => {
+		let active = true;
+		void loadVideoSkin()
+			.then(
+				mod => mod.VideoSkin,
+				() => NativeVideo,
+			)
+			.then(component => {
+				if (active) setSkin(() => component);
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+	return Skin ? <Skin {...props} /> : null;
+}
 
 interface VideoPlayerProps {
 	className?: string;
 	src: string;
 	previewUrl?: string;
+	initialPoster?: string;
 	autoplay?: boolean;
 	loop?: boolean;
 	muted?: boolean;
@@ -30,11 +46,12 @@ interface VideoPlayerProps {
 	renewSource: () => Promise<string | undefined>;
 }
 
-// Mounted with the video ID as key. Renewing a signed URL after a mutation
+// WatchPage is keyed by video ID. Renewing a signed URL after a mutation
 // must not restart playback of the same video.
 export function VideoPlayer({
 	src,
 	previewUrl,
+	initialPoster,
 	className,
 	autoplay = false,
 	loop = false,
@@ -42,6 +59,7 @@ export function VideoPlayer({
 	onWatch,
 	renewSource,
 }: VideoPlayerProps) {
+	const poster = usePoster(previewUrl, initialPoster);
 	const [element, setElement] = useState<HTMLVideoElement | null>(null);
 	const [source, setSource] = useState(src);
 	const [failed, setFailed] = useState(false);
@@ -105,7 +123,7 @@ export function VideoPlayer({
 			) : (
 				<VideoSkin
 					videoRef={setElement}
-					poster={previewUrl}
+					poster={poster}
 					// A cached file can finish loading before React commits the lazy skin.
 					src={element ? source : undefined}
 					autoPlay={autoplay}
