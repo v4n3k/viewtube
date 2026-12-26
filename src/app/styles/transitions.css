@@ -1,0 +1,124 @@
+:root {
+	--motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition {
+	pointer-events: none;
+}
+
+::view-transition-old(.page),
+::view-transition-old(.watch) {
+	animation: fade-in 140ms ease-in reverse both;
+}
+
+::view-transition-new(.page) {
+	animation: page-in 260ms var(--motion-ease) 50ms both;
+}
+
+::view-transition-new(.watch) {
+	animation: fade-in 220ms ease-out 160ms both;
+}
+
+::view-transition-new(.auth-forward),
+::view-transition-old(.auth-back) {
+	--auth-offset: 40px;
+}
+
+::view-transition-new(.auth-back),
+::view-transition-old(.auth-forward) {
+	--auth-offset: -40px;
+}
+
+::view-transition-new(.auth-forward),
+::view-transition-new(.auth-back) {
+	animation: auth-slide 300ms var(--motion-ease) both;
+}
+
+::view-transition-old(.auth-forward),
+::view-transition-old(.auth-back) {
+	animation: auth-slide 180ms ease-in reverse both;
+}
+
+::view-transition-group(.video-expand),
+::view-transition-group(.video-collapse),
+::view-transition-group(.channel-avatar) {
+	z-index: 1;
+	animation-duration: 350ms;
+	animation-timing-function: var(--motion-ease);
+}
+
+::view-transition-group(.video-expand) {
+	animation-duration: 450ms;
+}
+
+::view-transition-image-pair(.video-expand),
+::view-transition-image-pair(.video-collapse) {
+	overflow: clip;
+	animation: player-corners 450ms var(--motion-ease) both;
+}
+
+::view-transition-image-pair(.video-collapse) {
+	animation-direction: reverse;
+	animation-duration: 350ms;
+}
+
+/* Only reverse the corners. The snapshots inherit the pair's direction. */
+::view-transition-old(.video-collapse),
+::view-transition-new(.video-collapse) {
+	animation-direction: normal;
+}
+
+::view-transition-image-pair(.channel-avatar) {
+	border-radius: 50%;
+	overflow: clip;
+}
+
+@keyframes player-corners {
+	from {
+		border-radius: var(--border-radius-sm);
+	}
+	to {
+		border-radius: var(--border-radius-lg);
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes auth-slide {
+	from {
+		opacity: 0;
+		translate: var(--auth-offset) 0;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-image-pair(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation-duration: 0s !important;
+		animation-delay: 0s !important;
+	}
+}

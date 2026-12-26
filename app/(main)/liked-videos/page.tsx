@@ -1,7 +1,12 @@
+import { PageTransition } from '@/shared/ui/PageTransition';
 import { LikedVideosPage } from '@/pages/LikedVideosPage';
 
 const LikedVideos = () => {
-	return <LikedVideosPage />;
+	return (
+		<PageTransition>
+			<LikedVideosPage />
+		</PageTransition>
+	);
 };
 
 export default LikedVideos;

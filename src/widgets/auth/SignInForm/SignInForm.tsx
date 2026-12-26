@@ -20,7 +20,11 @@ export const SignInForm = () => {
 	const { mutate: handleSubmit, isPending } = useSignIn();
 	const actions = (
 		<>
-			<Link href={PATH_GENERATORS.signUp()} variant='text'>
+			<Link
+				href={PATH_GENERATORS.signUp()}
+				transitionTypes={['sign-up']}
+				variant='text'
+			>
 				Don&apos;t have an account?
 			</Link>
 			<SignInButton isLoading={isPending} />

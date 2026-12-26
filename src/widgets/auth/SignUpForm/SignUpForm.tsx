@@ -53,12 +53,18 @@ export const SignUpForm = () => {
 		return (
 			<section>
 				<ErrorState message='Your account was created, but automatic sign-in failed.' />
-				<Link href={PATH_GENERATORS.signIn()}>Sign in</Link>
+				<Link href={PATH_GENERATORS.signIn()} transitionTypes={['sign-in']}>
+					Sign in
+				</Link>
 			</section>
 		);
 	const actions = (
 		<>
-			<Link href={PATH_GENERATORS.signIn()} variant='text'>
+			<Link
+				href={PATH_GENERATORS.signIn()}
+				transitionTypes={['sign-in']}
+				variant='text'
+			>
 				Already have an account?
 			</Link>
 			<SignUpButton isLoading={isPending} />

@@ -1,3 +1,4 @@
+import { PageTransition } from '@/shared/ui/PageTransition';
 import { ChannelPage } from '@/pages/ChannelPage';
 
 export default async function Page({
@@ -7,5 +8,9 @@ export default async function Page({
 }) {
 	const channelId = Number((await params).channelId);
 
-	return <ChannelPage channelId={channelId} />;
+	return (
+		<PageTransition>
+			<ChannelPage channelId={channelId} />
+		</PageTransition>
+	);
 }

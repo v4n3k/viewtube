@@ -1,3 +1,4 @@
+import { PageTransition } from '@/shared/ui/PageTransition';
 import { WatchPage } from '@/pages/WatchPage';
 
 export default async function Page({
@@ -7,5 +8,9 @@ export default async function Page({
 }) {
 	const id = Number((await params).videoId);
 
-	return <WatchPage videoId={id} />;
+	return (
+		<PageTransition>
+			<WatchPage key={id} videoId={id} />
+		</PageTransition>
+	);
 }

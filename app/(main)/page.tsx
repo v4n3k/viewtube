@@ -1,5 +1,10 @@
+import { PageTransition } from '@/shared/ui/PageTransition';
 import { HomePage } from '@/pages/HomePage';
 
 export default function Home() {
-	return <HomePage />;
+	return (
+		<PageTransition>
+			<HomePage />
+		</PageTransition>
+	);
 }

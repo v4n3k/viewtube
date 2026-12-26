@@ -18,19 +18,37 @@
 	isolation: isolate;
 	background-color: #10111b;
 
-	& > header {
-		--header-background: linear-gradient(rgb(16 17 27 / 55%), transparent);
-		--search-background: rgb(0 0 0 / 25%);
+	& > header,
+	& [data-video-details],
+	& [data-comments] {
 		--color-button-background: rgb(255 255 255 / 10%);
 		--color-background-hover: rgb(255 255 255 / 18%);
 		--color-border: rgb(255 255 255 / 16%);
 		--color-border-hover: rgb(255 255 255 / 35%);
+	}
+
+	& [data-comments] form {
+		--color-background: rgb(0 0 0 / 25%);
+		--color-secondary: rgb(255 255 255 / 70%);
+	}
+
+	& > header {
+		--header-background: linear-gradient(rgb(16 17 27 / 55%), transparent);
+		--search-background: rgb(0 0 0 / 25%);
 		--header-logo-color: var(--color-text-white);
 		--header-logo-weight: var(--font-weight-lg);
 		--header-avatar-outline: 1px solid var(--color-border-hover);
 		--sign-out-background: rgb(255 5 5 / 20%);
 		--sign-out-border: rgb(255 100 100 / 50%);
 		--sign-out-color: #ffbaba;
+	}
+
+	& > .container > aside a {
+		--color-background-hover: rgb(255 255 255 / 12%);
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition: background-color var(--transition-speed-fast) ease-out;
+		}
 	}
 }
 
