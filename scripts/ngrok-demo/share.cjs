@@ -4,43 +4,52 @@ const { spawn } = require('node:child_process');
 const localOnly = process.argv.includes('--check-local');
 const nextPort = localOnly ? 3477 : 3467;
 const guestPort = localOnly ? 3478 : 3468;
+const localOrigin = 'http://127.0.0.1:' + guestPort;
+let demoOrigin = localOrigin;
 const key = randomBytes(24).toString('hex');
 const cookie = '__Host-viewtube_demo=' + key;
+const sessionCookie = '__Host-viewtube_session=';
+const cookieOptions = '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=';
 const guest = http.createServer((req, res) => {
 	res.setHeader('Cache-Control', 'private, no-store');
-	res.setHeader('Referrer-Policy', 'no-referrer');
+	res.setHeader('Referrer-Policy', 'same-origin');
 	res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
 	res.setHeader('X-Frame-Options', 'DENY');
 	const empty = (status, headers = {}) =>
 		res.writeHead(status, { 'Content-Length': '0', ...headers }).end();
 	const deny = (status = 404) => empty(status);
-	if (!['GET', 'HEAD'].includes(req.method)) return deny(405);
-	if (req.url === '/invite/' + key) {
+	const read = ['GET', 'HEAD'].includes(req.method);
+	if (read && req.url === '/invite/' + key) {
 		return empty(303, {
-			'set-cookie':
-				cookie + '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=10800',
+			'set-cookie': cookie + cookieOptions + 10800,
 			location: '/',
 		});
 	}
-	if (!(req.headers.cookie || '').split(/;\s*/).includes(cookie)) return deny();
+	const cookies = (req.headers.cookie || '').split(/;\s*/);
+	if (!cookies.includes(cookie)) return deny();
 	const path = req.url.split('?')[0];
-	if (
-		/^\/(subscriptions|my-videos|my-channels|history|watch-later|liked-videos|upload-video|create-channel|settings)$/.test(
-			path,
-		)
-	) {
-		return empty(307, { location: '/auth/sign-in' });
+	const api = /^\/api\/[\w/-]+$/.test(path);
+	if (!read) {
+		if (!api || !['POST', 'PATCH', 'DELETE'].includes(req.method))
+			return deny(405);
+		// Validate the browser origin here. The local API only knows localhost.
+		if (req.headers.origin !== demoOrigin) return deny(403);
 	}
-	const api =
-		/^\/api\/(auth\/check_token|videos(\/\d+)?|channels\/\d+(\/videos)?|comments\/\d+(\/replies)?)$/.test(
-			path,
-		);
 	const page =
-		/^\/(|videos\/\d+|channels\/\d+|results|auth\/sign-(in|up)|favicon\.ico|avatar-placeholder\.svg|media\/(avatars|banners|previews)\/\d+|_next\/image|_next\/static\/(?:[\w.\-/()\[\]]|%(?:5[BbDd]|28|29))+)$/.test(
+		/^\/(|subscriptions|my-videos|my-channels|history|watch-later|liked-videos|upload-video|create-channel|videos\/\d+(\/statistics)?|channels\/\d+|results|auth\/sign-(in|up)|favicon\.ico|avatar-placeholder\.svg|media\/(avatars|banners|previews)\/\d+|_next\/image|_next\/static\/(?:[\w.\-/()\[\]]|%(?:5[BbDd]|28|29))+)$/.test(
 			path,
 		);
 	if ((!api && !page) || path.includes('..')) return deny();
 	const headers = {};
+	// Both Next.js and the API read authToken. Keep the invitation on the gateway.
+	const session = cookies.find(c => c.startsWith(sessionCookie));
+	if (session)
+		headers.cookie = 'authToken=' + session.slice(sessionCookie.length);
+	if (!read) {
+		for (const h of ['content-type', 'content-length']) {
+			if (req.headers[h]) headers[h] = req.headers[h];
+		}
+	}
 	for (const h of [
 		'accept',
 		'accept-encoding',
@@ -64,6 +73,21 @@ const guest = http.createServer((req, res) => {
 			agent: false,
 		},
 		up => {
+			if (api) {
+				// An expired session can be cleared and replaced in the same response.
+				const auth = up.headers['set-cookie']?.findLast(c =>
+					c.startsWith('authToken='),
+				);
+				if (auth) {
+					const token = auth.split(';', 1)[0].slice('authToken='.length);
+					res.setHeader(
+						'Set-Cookie',
+						sessionCookie + token + cookieOptions + (token ? 10800 : 0),
+					);
+				}
+			} else if (up.headers.location?.match(/^\/(?!\/)/)) {
+				res.setHeader('Location', up.headers.location);
+			}
 			for (const h of [
 				'content-type',
 				'content-length',
@@ -82,7 +106,7 @@ const guest = http.createServer((req, res) => {
 			}).pipe(res);
 		},
 	);
-	proxy.setTimeout(30000, () => proxy.destroy());
+	proxy.setTimeout(read ? 30000 : 120000, () => proxy.destroy());
 	proxy.on('error', err => {
 		if (res.destroyed) return;
 		console.error('Ошибка запроса', api ? 'API' : 'Next.js', err.code);
@@ -90,7 +114,8 @@ const guest = http.createServer((req, res) => {
 		else res.destroy();
 	});
 	res.on('close', () => proxy.destroy());
-	proxy.end();
+	if (read) proxy.end();
+	else req.pipe(proxy);
 });
 guest.keepAliveTimeout = 75000;
 guest.headersTimeout = 80000;
@@ -167,6 +192,40 @@ async function verify(origin) {
 			throw Error('SVG');
 		else if (path.startsWith('/api/')) JSON.parse(body);
 	}
+	// Exercise the real login and logout endpoints without storing credentials.
+	const login = origin + '/api/auth/sign_in';
+	const post = {
+		method: 'POST',
+		headers: { ...headers, origin, 'content-type': 'application/json' },
+		body: '{}',
+		redirect: 'manual',
+	};
+	const denied = await fetch(login, {
+		...post,
+		headers: { ...post.headers, origin: 'https://other.invalid' },
+		signal: AbortSignal.timeout(12000),
+	});
+	if (denied.status !== 403) throw Error('ORIGIN');
+	const invalid = await fetch(login, {
+		...post,
+		signal: AbortSignal.timeout(12000),
+	});
+	if (
+		invalid.status !== 400 ||
+		(await invalid.json()).error !== 'Invalid credentials'
+	)
+		throw Error('SIGN_IN');
+	const logout = await fetch(origin + '/api/auth/sign_out', {
+		...post,
+		signal: AbortSignal.timeout(12000),
+	});
+	if (
+		logout.status !== 204 ||
+		!logout.headers
+			.get('set-cookie')
+			?.startsWith(sessionCookie + cookieOptions + '0')
+	)
+		throw Error('SIGN_OUT');
 }
 async function start() {
 	const token = localOnly ? 'local' : readFileSync(0, 'utf8').trim();
@@ -212,17 +271,12 @@ async function start() {
 		}
 	}
 	if (!ready) throw Error('NEXT_TIMEOUT');
-	await verify('http://127.0.0.1:' + guestPort);
-	const denied = await fetch('http://127.0.0.1:' + guestPort + '/api/videos', {
-		method: 'POST',
-		headers: { cookie },
-		signal: AbortSignal.timeout(5000),
-	});
-	if (denied.status !== 405) throw Error('GUEST_WRITE');
+	await verify(localOrigin);
 	if (localOnly) {
-		if (process.env.VIEWTUBE_CHECK_VIDEO)
-			await checkVideo('http://127.0.0.1:' + guestPort);
-		console.log('Проверены приглашение, главная, аватар, API и запрет записи.');
+		if (process.env.VIEWTUBE_CHECK_VIDEO) await checkVideo(localOrigin);
+		console.log(
+			'Проверены приглашение, главная, аватар, API, запросы входа и выхода и проверка Origin.',
+		);
 		return stop();
 	}
 	report('Локальное демо готово. Подключаю ngrok…');
@@ -239,18 +293,21 @@ async function start() {
 	clearTimeout(timeout);
 	const base = new URL(listener.url());
 	if (base.protocol !== 'https:') throw Error('HTTPS_REQUIRED');
+	demoOrigin = base.origin;
 	const invite = base.origin + '/invite/' + key;
 	for (let i = 1; i <= 4; i++) {
 		try {
 			await verify(base.origin);
 			report(
-				'Через ngrok проверены гостевой доступ, главная, аватар и API. Сборка ' +
+				'Через ngrok проверены приглашение, главная, аватар, API и запросы авторизации. Сборка ' +
 					buildId,
 			);
 			break;
 		} catch (err) {
 			const reason =
-				err.message.match(/ERR_NGROK_\d+|^HTTP \d+|^INVITE$|^HTML$/)?.[0] ||
+				err.message.match(
+					/ERR_NGROK_\d+|^HTTP \d+|^(INVITE|HTML|ORIGIN|SIGN_IN|SIGN_OUT)$/,
+				)?.[0] ||
 				err.cause?.code ||
 				err.name;
 			report('Проверка ngrok ' + i + ' из 4 — ' + reason);
@@ -263,7 +320,11 @@ async function start() {
 			await delay(1500);
 		}
 	}
-	console.log('Гостевая ссылка для просмотра на 3 часа\n\n' + invite + '\n');
+	console.log(
+		'Приглашение на 3 часа. Изменения сохраняются в общей базе ViewTube.\n\n' +
+			invite +
+			'\n',
+	);
 	console.log(
 		'Если ngrok покажет предупреждение, нажмите Visit Site. Для остановки нажмите Ctrl+C.',
 	);
