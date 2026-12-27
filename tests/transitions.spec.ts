@@ -245,6 +245,77 @@ test('avatar link keeps the clicked image while the channel loads', async ({
 	await expect(page.getByRole('heading', { name: channel.name })).toBeVisible();
 });
 
+for (const fromCard of [false, true]) {
+	test(`ambient fade ${fromCard ? 'survives the thumbnail upgrade' : 'waits for the first poster'}`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({
+			colorScheme: 'dark',
+			reducedMotion: 'no-preference',
+		});
+		await mockApi(page);
+		await serveClip(page);
+		await page.route('**/api/videos/17', route =>
+			route.fulfill({ json: { ...video, previewUrl: '/poster.svg' } }),
+		);
+		await page.route('**/poster.svg', route =>
+			route.fulfill({
+				contentType: 'image/svg+xml',
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="36"><rect width="64" height="36" fill="red"/></svg>',
+			}),
+		);
+		const release = await delayResponse(page, '**/poster.svg');
+		// Hold the first fade mid-transition so network timing cannot hide a restart.
+		await page.addInitScript(() => {
+			document.addEventListener('transitionstart', event => {
+				const canvas = event.target;
+				if (
+					!(canvas instanceof HTMLCanvasElement) ||
+					event.propertyName !== 'opacity'
+				)
+					return;
+				const fade = canvas.getAnimations()[0];
+				if (!fade || canvas.dataset.fade) return;
+				fade.pause();
+				fade.currentTime = 130;
+				canvas.dataset.fade = 'paused';
+				fade.oncancel = () => {
+					canvas.dataset.fade = 'cancelled';
+				};
+			});
+		});
+		const glow = page.locator('canvas');
+		try {
+			if (fromCard) {
+				await page.goto('/');
+				await loadedImageSource(page.getByAltText('First recommendation'));
+				await page.getByRole('link', { name: 'First recommendation' }).click();
+				await expect(glow).toHaveAttribute('data-fade', 'paused');
+			} else {
+				await page.goto('/videos/17', { waitUntil: 'domcontentloaded' });
+				await expect(glow).toBeAttached();
+				await page.waitForFunction(
+					() => document.querySelector('video')!.readyState >= 2,
+				);
+				await expect(glow).toHaveCSS('opacity', '0');
+			}
+		} finally {
+			release();
+		}
+		await expect
+			.poll(() =>
+				glow.evaluate(
+					(canvas: HTMLCanvasElement) =>
+						canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data[0],
+				),
+			)
+			.toBe(255);
+		await expect(glow).toHaveAttribute('data-fade', 'paused');
+		await glow.evaluate(canvas => canvas.getAnimations()[0].play());
+		await expect(glow).toHaveCSS('opacity', '0.65');
+	});
+}
+
 test('missing full-size poster keeps the preview on the player', async ({
 	page,
 }) => {

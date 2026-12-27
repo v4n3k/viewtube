@@ -10,5 +10,9 @@
 @media (prefers-reduced-motion: no-preference) {
 	.glow {
 		transition: opacity 350ms ease-out;
+
+		@starting-style {
+			opacity: 0;
+		}
 	}
 }

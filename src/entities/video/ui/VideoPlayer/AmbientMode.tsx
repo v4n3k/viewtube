@@ -6,8 +6,8 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TbBulb, TbBulbOff } from 'react-icons/tb';
 import { AmbientLayerContext } from './AmbientLayerContext';
-import { startAmbientMode } from './startAmbientMode';
 import styles from './AmbientMode.module.css';
+import { startAmbientMode } from './startAmbientMode';
 
 function getPreference() {
 	try {
@@ -21,10 +21,9 @@ function getPreference() {
 
 interface AmbientModeProps {
 	video: HTMLVideoElement;
-	previewUrl?: string;
 }
 
-export function AmbientMode({ video, previewUrl }: AmbientModeProps) {
+export function AmbientMode({ video }: AmbientModeProps) {
 	const { layer, container } = useContext(AmbientLayerContext);
 	const dark = useThemeStore(state => state.theme === 'dark');
 	const [enabled, setEnabled] = useState(getPreference);
@@ -33,9 +32,10 @@ export function AmbientMode({ video, previewUrl }: AmbientModeProps) {
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (canvas && container && showGlow)
-			return startAmbientMode(video, canvas, container, previewUrl);
-	}, [video, layer, container, showGlow, previewUrl]);
+		if (canvas && container && showGlow) {
+			return startAmbientMode(video, canvas, container);
+		}
+	}, [video, layer, container, showGlow]);
 
 	if (!dark || !layer) return null;
 

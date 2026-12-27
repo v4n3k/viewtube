@@ -4,12 +4,12 @@ export function startAmbientMode(
 	video: HTMLVideoElement,
 	canvas: HTMLCanvasElement,
 	container: HTMLElement,
-	previewUrl?: string,
 ) {
 	const context = canvas.getContext('2d');
 	if (!context) return;
 
 	let inView = false;
+	let hasFrame = false;
 	let pendingFrame: number | undefined;
 	let lastDraw = 0;
 	const poster = new Image();
@@ -18,7 +18,7 @@ export function startAmbientMode(
 
 	// The canvas lives in the viewport-sized shell, outside the scrolling column.
 	function position() {
-		if (!inView) return;
+		if (!inView || !hasFrame) return;
 		const { left, top, width, height, bottom } = video.getBoundingClientRect();
 		const visibleHeight = bottom - container.getBoundingClientRect().top;
 		canvas.style.translate = `${left}px ${top}px`;
@@ -34,6 +34,11 @@ export function startAmbientMode(
 	const draw = (source: HTMLVideoElement | HTMLImageElement, alpha: number) => {
 		context.globalAlpha = alpha;
 		context.drawImage(source, 0, 0, canvas.width, canvas.height);
+		// Start the opacity transition only once the canvas has pixels.
+		if (!hasFrame) {
+			hasFrame = true;
+			position();
+		}
 	};
 
 	function onFrame(now: number) {
@@ -81,14 +86,25 @@ export function startAmbientMode(
 	for (const event of events) video.addEventListener(event, refresh);
 	document.addEventListener('visibilitychange', refresh);
 	container.addEventListener('scroll', position, true);
-	if (previewUrl && atStart()) {
-		poster.onload = refresh;
-		poster.onerror = refresh;
-		poster.src = previewUrl;
+	// Keep the same canvas and visibility observer when the thumbnail is upgraded.
+	function updatePoster() {
+		if (!atStart()) return;
+		if (video.poster) poster.src = video.poster;
+		else {
+			poster.removeAttribute('src');
+			refresh();
+		}
 	}
+	const posterChanges = new MutationObserver(updatePoster);
+	posterChanges.observe(video, { attributeFilter: ['poster'] });
+	poster.onload = poster.onerror = () => {
+		if (atStart()) refresh();
+	};
+	if (video.poster) updatePoster();
 
 	return () => {
 		cancelFrame();
+		posterChanges.disconnect();
 		poster.onload = null;
 		poster.onerror = null;
 		visibility.disconnect();

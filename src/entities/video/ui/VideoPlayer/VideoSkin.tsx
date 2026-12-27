@@ -60,13 +60,13 @@ export function VideoSkin({ videoRef, ...props }: VideoSkinProps) {
 				<PlayButton className={styles.start}>
 					<TbPlayerPlayFilled aria-hidden />
 				</PlayButton>
-				<ControlBar previewUrl={props.poster} />
+				<ControlBar />
 			</Container>
 		</VideoPlayer>
 	);
 }
 
-function ControlBar({ previewUrl }: { previewUrl?: string }) {
+function ControlBar() {
 	return (
 		<Controls.Root>
 			<Controls.Content className={styles.controls}>
@@ -115,7 +115,7 @@ function ControlBar({ previewUrl }: { previewUrl?: string }) {
 						<Time.Value type='duration' />
 					</Time.Group>
 					<Speed />
-					<AmbientControl previewUrl={previewUrl} />
+					<AmbientControl />
 					<PiPButton>
 						<TbPictureInPicture aria-hidden />
 					</PiPButton>
@@ -136,17 +136,22 @@ function ControlBar({ previewUrl }: { previewUrl?: string }) {
 	);
 }
 
-function AmbientControl({ previewUrl }: { previewUrl?: string }) {
+function AmbientControl() {
 	const media = useMedia();
 	const fullscreen = usePlayer(state => state.isFullscreen);
+
 	return !fullscreen && media instanceof HTMLVideoElement ? (
-		<AmbientMode video={media} previewUrl={previewUrl} />
+		<AmbientMode video={media} />
 	) : null;
 }
 
 function Speed() {
 	const speed = usePlaybackRateOptions();
-	if (!speed || speed.hidden) return null;
+
+	if (!speed || speed.hidden) {
+		return null;
+	}
+
 	return (
 		<select
 			aria-label='Playback speed'
