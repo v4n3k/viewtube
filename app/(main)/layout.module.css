@@ -78,6 +78,13 @@
 	flex: 1 0 auto;
 	min-height: 100%;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	.main {
+		animation: initial-enter 600ms var(--motion-ease);
+	}
+}
+
 @media (max-width: 760px) {
 	.container {
 		position: relative;
