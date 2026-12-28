@@ -1,10 +1,10 @@
 'use client';
 
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { useTransitionImage } from '@/shared/lib/useTransitionImage';
+import { useConsumeTransitionImage } from '@/shared/lib/transitionImage';
 import { useEffect, useState } from 'react';
 
-function waitForExpansion(name: string) {
+function waitForVideoTransition(name: string) {
 	const transition = (
 		document as Document & { activeViewTransition?: ViewTransition | null }
 	).activeViewTransition;
@@ -21,9 +21,9 @@ function waitForExpansion(name: string) {
 	return Promise.allSettled(animations.map(animation => animation.finished));
 }
 
-export function useWatchTransition(videoId: number) {
-	const preview = useTransitionImage(PATH_GENERATORS.video(videoId));
-	const [opening, setOpening] = useState(
+export function useVideoOpeningTransition(videoId: number) {
+	const preview = useConsumeTransitionImage(PATH_GENERATORS.video(videoId));
+	const [isOpening, setIsOpening] = useState(
 		() =>
 			!!preview &&
 			typeof document !== 'undefined' &&
@@ -32,16 +32,19 @@ export function useWatchTransition(videoId: number) {
 	);
 
 	useEffect(() => {
-		if (!opening || !preview) return;
+		if (!isOpening || !preview) return;
 		let active = true;
-		function finish() {
-			if (active) setOpening(false);
+		function finishOpening() {
+			if (active) setIsOpening(false);
 		}
-		void waitForExpansion(preview.name).then(finish, finish);
+		void waitForVideoTransition(preview.name).then(
+			finishOpening,
+			finishOpening,
+		);
 		return () => {
 			active = false;
 		};
-	}, [opening, preview]);
+	}, [isOpening, preview]);
 
-	return { opening, thumbnail: preview?.src };
+	return { isOpening, thumbnailSrc: preview?.src };
 }

@@ -7,7 +7,7 @@ import { useAfterPaint } from '@/shared/lib/useAfterPaint';
 import { ErrorState } from '@/shared/ui';
 import { CommentsSection } from '@/widgets/comment/CommentsSection';
 import { VideoSection } from '@/widgets/video/VideoSection';
-import { useWatchTransition } from './useWatchTransition';
+import { useVideoOpeningTransition } from './useVideoOpeningTransition';
 import styles from './WatchPage.module.css';
 
 export function WatchPage({ videoId }: { videoId: number }) {
@@ -20,10 +20,10 @@ export function WatchPage({ videoId }: { videoId: number }) {
 		refetch,
 		renewSource,
 	} = useGetVideo(videoId);
-	const { opening, thumbnail } = useWatchTransition(videoId);
-	const showDetails = useAfterPaint(!opening && !!video);
+	const { isOpening, thumbnailSrc } = useVideoOpeningTransition(videoId);
+	const showDetails = useAfterPaint(!isOpening && !!video);
 
-	if (!opening && !video && !isLoading) {
+	if (!isOpening && !video && !isLoading) {
 		return (
 			<ErrorState
 				message={errors.videoUnavailable}
@@ -37,8 +37,8 @@ export function WatchPage({ videoId }: { videoId: number }) {
 		<div className={styles.page}>
 			<VideoSection
 				videoId={videoId}
-				video={opening ? undefined : video}
-				thumbnail={thumbnail}
+				video={isOpening ? undefined : video}
+				thumbnailSrc={thumbnailSrc}
 				showDetails={showDetails}
 				currentChannelId={channelId}
 				renewSource={renewSource}

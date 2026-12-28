@@ -12,7 +12,7 @@ import styles from './VideoSection.module.css';
 interface VideoSectionProps {
 	videoId: number;
 	video: Video | undefined;
-	thumbnail?: string;
+	thumbnailSrc?: string;
 	showDetails: boolean;
 	currentChannelId: number | null;
 	renewSource: () => Promise<string | undefined>;
@@ -21,7 +21,7 @@ interface VideoSectionProps {
 export const VideoSection = ({
 	videoId,
 	video,
-	thumbnail,
+	thumbnailSrc,
 	showDetails,
 	currentChannelId,
 	renewSource,
@@ -32,12 +32,12 @@ export const VideoSection = ({
 		<div className={styles.videoSection}>
 			<ViewTransition {...videoTransition(videoId)}>
 				<div className={styles.frame} aria-busy={!video}>
-					{thumbnail && (
+					{thumbnailSrc && (
 						<MediaImage
 							fill
 							loading='eager'
 							className={styles.preview}
-							src={thumbnail}
+							src={thumbnailSrc}
 							alt=''
 						/>
 					)}
@@ -45,7 +45,7 @@ export const VideoSection = ({
 						<VideoPlayer
 							src={video.videoUrl}
 							previewUrl={video.previewUrl}
-							initialPoster={thumbnail}
+							initialPoster={thumbnailSrc}
 							onWatch={() => addVideoToHistory(videoId)}
 							renewSource={renewSource}
 						/>

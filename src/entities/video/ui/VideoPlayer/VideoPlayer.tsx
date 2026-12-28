@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { VideoSkinProps } from './VideoSkin';
 import { loadVideoSkin } from './loadVideoSkin';
 import { restorePreferences, savePreferences } from './preferences';
-import { usePoster } from './usePoster';
+import { useVideoPoster } from './useVideoPoster';
 import styles from './VideoPlayer.module.css';
 
 function NativeVideo({ videoRef, ...props }: VideoSkinProps) {
@@ -59,7 +59,7 @@ export function VideoPlayer({
 	onWatch,
 	renewSource,
 }: VideoPlayerProps) {
-	const poster = usePoster(previewUrl, initialPoster);
+	const poster = useVideoPoster(previewUrl, initialPoster);
 	const [element, setElement] = useState<HTMLVideoElement | null>(null);
 	const [source, setSource] = useState(src);
 	const [failed, setFailed] = useState(false);

@@ -1,8 +1,8 @@
 'use client';
 
-import { keys, type Session } from '@/shared/api';
+import { getCachedSession } from '@/shared/api';
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { useImageSource } from '@/shared/lib/useTransitionImage';
+import { useCaptureTransitionImage } from '@/shared/lib/transitionImage';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -13,22 +13,24 @@ import { loadVideoSkin } from './VideoPlayer/loadVideoSkin';
 export function useVideoLink(id: number) {
 	const href = PATH_GENERATORS.video(id);
 	const transition = videoTransition(id);
-	const { ref, onNavigate } = useImageSource(href, transition.name);
+	const { ref, onNavigate } = useCaptureTransitionImage(href, transition.name);
 	const router = useRouter();
 	const client = useQueryClient();
-	const timer = useRef<number | undefined>(undefined);
+	const prefetchTimer = useRef<number | undefined>(undefined);
 
-	function cancel() {
-		clearTimeout(timer.current);
+	function clearPrefetchTimer() {
+		clearTimeout(prefetchTimer.current);
 	}
 
-	useEffect(() => cancel, []);
+	useEffect(() => {
+		return clearPrefetchTimer;
+	}, []);
 
-	function prepareVideo() {
-		cancel();
+	function preloadVideoResources() {
+		clearPrefetchTimer();
 		// A failed speculative import must not prevent navigation or a retry.
 		void loadVideoSkin().catch(() => {});
-		const session = client.getQueryData<Session | null>(keys.session);
+		const session = getCachedSession(client);
 		if (session !== undefined) {
 			void client.prefetchQuery({
 				...videoOptions(id, session?.channelId ?? null),
@@ -37,9 +39,9 @@ export function useVideoLink(id: number) {
 		}
 	}
 
-	function prefetch() {
+	function prefetchVideoPage() {
 		router.prefetch(href);
-		prepareVideo();
+		preloadVideoResources();
 	}
 
 	return {
@@ -50,17 +52,17 @@ export function useVideoLink(id: number) {
 			transitionTypes: ['open-video'],
 			prefetch: false,
 			onNavigate: () => {
-				prepareVideo();
+				preloadVideoResources();
 				onNavigate();
 			},
 			onPointerDown: (event: React.PointerEvent<HTMLAnchorElement>) => {
-				if (event.isPrimary && event.button === 0) prefetch();
+				if (event.isPrimary && event.button === 0) prefetchVideoPage();
 			},
-			onFocus: prefetch,
+			onFocus: prefetchVideoPage,
 			onMouseEnter: () => {
-				timer.current = window.setTimeout(prefetch, 150);
+				prefetchTimer.current = window.setTimeout(prefetchVideoPage, 150);
 			},
-			onMouseLeave: cancel,
+			onMouseLeave: clearPrefetchTimer,
 		},
 	};
 }

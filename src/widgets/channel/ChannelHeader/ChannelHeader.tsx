@@ -8,7 +8,7 @@ import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel'
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { avatarTransition } from '@/shared/lib/avatarTransition';
 import { errors, loadError } from '@/shared/lib/errors';
-import { useTransitionImage } from '@/shared/lib/useTransitionImage';
+import { useConsumeTransitionImage } from '@/shared/lib/transitionImage';
 import {
 	Avatar,
 	Button,
@@ -52,7 +52,7 @@ function ChannelHeaderError({
 }
 
 export function ChannelHeader({ channelId }: { channelId: number }) {
-	const avatar = useTransitionImage(PATH_GENERATORS.channel(channelId));
+	const avatar = useConsumeTransitionImage(PATH_GENERATORS.channel(channelId));
 	const viewer = useSession();
 	const query = useGetChannel(channelId, viewer);
 	const channel = query.data;
