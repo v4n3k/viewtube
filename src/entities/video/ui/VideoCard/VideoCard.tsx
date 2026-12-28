@@ -16,9 +16,10 @@ type VideoCardStyle = CSSProperties & {
 
 interface VideoCardProps {
 	video: VideoCardDTO;
+	withChannel: boolean;
 }
 
-export const VideoCard = ({ video }: VideoCardProps) => {
+export const VideoCard = ({ video, withChannel }: VideoCardProps) => {
 	const {
 		title,
 		accentColor,
@@ -41,21 +42,26 @@ export const VideoCard = ({ video }: VideoCardProps) => {
 			>
 				<div className={styles.videoDetails}>
 					<ChannelLinkProvider channelId={channelId}>
-						<ChannelLink
-							className={styles.channelAvatarLink}
-							variant='unstyled'
-							aria-label={`Open channel ${channelName}`}
-							prefetch={false}
-						>
-							<ChannelAvatar src={channelAvatar} size='lg' />
-						</ChannelLink>
+						{withChannel && (
+							<ChannelLink
+								className={styles.channelAvatarLink}
+								variant='unstyled'
+								aria-label={`Open channel ${channelName}`}
+								prefetch={false}
+							>
+								<ChannelAvatar src={channelAvatar} size='lg' />
+							</ChannelLink>
+						)}
+
 						<div className={styles.videoInfo}>
 							<h3 className={styles.title}>
 								<VideoTitleLink>{title}</VideoTitleLink>
 							</h3>
-							<ChannelLink className={styles.channelName} prefetch={false}>
-								{channelName}
-							</ChannelLink>
+							{withChannel && (
+								<ChannelLink className={styles.channelName} prefetch={false}>
+									{channelName}
+								</ChannelLink>
+							)}
 							<div className={styles.videoStats}>
 								<span>{formatViews(views)} views</span>
 								<span aria-hidden> • </span>

@@ -40,6 +40,8 @@ export function VideoFeed(props: VideoFeedProps) {
 		refetch,
 	} = useVideoFeed(props);
 
+	const withChannel = props.type !== 'videos';
+
 	return (
 		<InfiniteScroll
 			onFetchMore={fetchNextPage}
@@ -55,7 +57,7 @@ export function VideoFeed(props: VideoFeedProps) {
 				error={error}
 				isRetrying={isFetching}
 				onRetry={() => (isFetchNextPageError ? fetchNextPage() : refetch())}
-				renderItem={item => <VideoCard video={item} />}
+				renderItem={item => <VideoCard video={item} withChannel={withChannel} />}
 			/>
 		</InfiniteScroll>
 	);

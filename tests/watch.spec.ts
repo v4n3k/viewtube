@@ -31,6 +31,22 @@ test('cached public previews stop being served after hiding a video', async ({
 	}
 });
 
+function mockSecondRecommendation(
+	page: Page,
+	overrides: Partial<typeof video>,
+) {
+	return page.route('**/api/videos?*', route =>
+		route.fulfill({
+			json: {
+				items: [{ ...video, id: 18, ...overrides }],
+				currentPage: 2,
+				totalPages: 2,
+				totalItems: 2,
+			},
+		}),
+	);
+}
+
 test('recommendations keep their server time and use browser time for later pages', async ({
 	page,
 }) => {
@@ -38,16 +54,8 @@ test('recommendations keep their server time and use browser time for later page
 	// A one-hour skew makes using the wrong clock visible in both cards.
 	const browserNow = Date.now() - 3_600_000;
 	await page.clock.setFixedTime(new Date(browserNow));
-	await page.route('**/api/videos?*', route => {
-		const createdAt = new Date(browserNow - 5 * 60_000).toISOString();
-		return route.fulfill({
-			json: {
-				items: [{ ...video, id: 18, createdAt }],
-				currentPage: 2,
-				totalPages: 2,
-				totalItems: 2,
-			},
-		});
+	await mockSecondRecommendation(page, {
+		createdAt: new Date(browserNow - 5 * 60_000).toISOString(),
 	});
 
 	const response = await page.goto('/');
@@ -104,7 +112,8 @@ test('a guest sees public video and channel without a local channel', async ({
 	);
 	await expect(
 		card.getByRole('link', { name: 'Open channel Studio' }),
-	).toHaveAttribute('href', '/channels/2');
+	).toHaveCount(0);
+	await expect(card.getByText(channel.name, { exact: true })).toHaveCount(0);
 	await expect(card.locator('time')).toHaveAttribute(
 		'datetime',
 		new Date(video.createdAt).toISOString(),
@@ -138,22 +147,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		await expect(tint).toHaveCSS('opacity', '1');
 	});
 
-	test(`blue accent tints the card, title and metadata in ${colorScheme} mode`, async ({
+	test(`blue accent tints the recommendation, title and metadata in ${colorScheme} mode`, async ({
 		page,
 	}) => {
 		await page.emulateMedia({ colorScheme });
 		await mockApi(page);
-		const item = {
-			...video,
-			accentColor: '#1b47ef',
-			channelId: channel.id,
-			channelName: channel.name,
-		};
-		await page.route('**/channels/2/videos?*', route =>
-			route.fulfill({ json: list([item]) }),
-		);
-		await page.goto('/channels/2');
+		await mockSecondRecommendation(page, { accentColor: '#1b47ef' });
+		await page.goto('/');
 		const card = page.getByRole('listitem').filter({ hasText: video.title });
+		await expect(
+			card.getByRole('link', { name: 'Open channel Studio' }),
+		).toHaveAttribute('href', '/channels/2');
+		const channelLink = card.getByRole('link', {
+			name: channel.name,
+			exact: true,
+		});
+		await expect(channelLink).toHaveAttribute('href', '/channels/2');
 		await card.hover();
 		await expect(card.locator(':scope > span[aria-hidden="true"]')).toHaveCSS(
 			'background-color',
@@ -164,9 +173,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			dark ? /^oklch\(0\.92 0\.035 26/ : /^oklch\(0\.24 0\.035 26/,
 		);
 		const meta = dark ? /^oklch\(0\.75 0\.11 26/ : /^oklch\(0\.43 0\.11 26/;
-		await expect(
-			card.getByRole('link', { name: channel.name, exact: true }),
-		).toHaveCSS('color', meta);
+		await expect(channelLink).toHaveCSS('color', meta);
 		await expect(card.getByText('10 views')).toHaveCSS('color', meta);
 	});
 }
