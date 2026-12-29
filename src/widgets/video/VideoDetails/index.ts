@@ -1,1 +1,1 @@
-export { VideoDetails } from './VideoDetails';
+export { VideoDetails } from './ui/VideoDetails';

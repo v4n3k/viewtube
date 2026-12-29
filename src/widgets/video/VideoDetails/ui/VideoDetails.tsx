@@ -10,7 +10,7 @@ import {
 	useState,
 	type ReactNode,
 } from 'react';
-import { useScrollToTitleOnCollapse } from './lib/useScrollToTitleOnCollapse';
+import { useScrollToTitleOnCollapse } from './useScrollToTitleOnCollapse';
 import styles from './VideoDetails.module.css';
 
 interface VideoDetailsProps {
