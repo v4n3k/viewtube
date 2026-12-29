@@ -5,6 +5,7 @@
 }
 
 .title {
+	scroll-margin-top: var(--spacing-lg);
 	font-size: var(--font-size-xl);
 	color: var(--color-text);
 	font-weight: var(--font-weight-xl);

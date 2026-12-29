@@ -140,6 +140,75 @@ test('channel description handles expansion independently', async ({
 	await expect(more).toHaveAttribute('aria-expanded', 'false');
 });
 
+for (const hideText of [false, true]) {
+	test(`collapsing a video description ${hideText ? 'returns to the title when the text disappears' : 'keeps the scroll position while text remains visible'}`, async ({
+		page,
+	}) => {
+		await mockApi(page);
+		await page.emulateMedia({
+			reducedMotion: hideText ? 'no-preference' : 'reduce',
+		});
+		await page.route('**/api/videos/17', route =>
+			route.fulfill({
+				json: { ...video, description: 'Description line\n'.repeat(12) },
+			}),
+		);
+		// Leave enough content below the description to avoid automatic scroll clamping.
+		await page.route('**/api/comments/17?*', route =>
+			route.fulfill({
+				json: list(
+					Array.from({ length: 20 }, (_, id) => ({
+						id: id + 1,
+						videoId: video.id,
+						channel,
+						parentCommentId: null,
+						text: 'Comment ' + id,
+						repliesCount: 0,
+						createdAt: video.createdAt,
+					})),
+				),
+			}),
+		);
+		await page.goto('/videos/17');
+		await expect(page.getByText('Comment 19')).toBeVisible();
+		const description = page.getByRole('region', { name: 'Video description' });
+		const text = description.locator('p');
+		const more = description.getByRole('button', { name: 'Show more' });
+		const less = description.getByRole('button', { name: 'Show less' });
+		const title = page.getByRole('heading', { name: video.title });
+		const titleOffset = () =>
+			title.evaluate(
+				el =>
+					el.getBoundingClientRect().top -
+					el.closest('main')!.parentElement!.getBoundingClientRect().top,
+			);
+
+		const height = await text.evaluate(el => el.getBoundingClientRect().height);
+		await more.click();
+		await expect(less).toBeVisible();
+		await page.waitForFunction(
+			() =>
+				!('activeViewTransition' in document && document.activeViewTransition),
+		);
+		await text.evaluate(
+			(el, offset) => {
+				el.scrollIntoView({ block: 'start' });
+				el.closest('main')!.parentElement!.scrollBy(0, offset);
+			},
+			hideText ? height + 4 : height / 2,
+		);
+		await expect(less).toBeInViewport();
+		const before = await titleOffset();
+		expect(before).toBeLessThan(0);
+		await less.click();
+		await expect(more).toBeVisible();
+		const expected = hideText ? 16 : before;
+		await expect
+			.poll(async () => Math.abs((await titleOffset()) - expected))
+			.toBeLessThan(1);
+	});
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	const dark = colorScheme === 'dark';
 	test(`video description, views and time share the video accent in ${colorScheme} mode`, async ({

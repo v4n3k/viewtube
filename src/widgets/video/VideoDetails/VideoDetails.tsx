@@ -4,6 +4,7 @@ import type { Video } from '@/entities/video/model';
 import { getVideoAccentProps } from '@/entities/video/ui/videoAccent';
 import { ExpandableText, RelativeTime } from '@/shared/ui';
 import { type ReactNode, startTransition, useState } from 'react';
+import { useScrollToTitleOnCollapse } from './lib/useScrollToTitleOnCollapse';
 import styles from './VideoDetails.module.css';
 
 interface VideoDetailsProps {
@@ -21,6 +22,7 @@ export const VideoDetails = ({
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [hasOverflow, setHasOverflow] = useState(false);
 	const canExpand = hasOverflow && !isExpanded;
+	const { titleRef, descriptionRef } = useScrollToTitleOnCollapse(isExpanded);
 
 	const expandDescription = () => {
 		startTransition(() => setIsExpanded(true));
@@ -28,7 +30,9 @@ export const VideoDetails = ({
 
 	return (
 		<div className={styles.videoDetails} data-video-details>
-			<h2 className={styles.title}>{title}</h2>
+			<h2 ref={titleRef} className={styles.title}>
+				{title}
+			</h2>
 			<div className={styles.channelAndActions}>
 				{channelOverview}
 				<div className={styles.actionsContainer}>{videoActions}</div>
@@ -44,6 +48,7 @@ export const VideoDetails = ({
 					<RelativeTime date={createdAt} />
 				</div>
 				<ExpandableText
+					ref={descriptionRef}
 					maxLines={2}
 					isExpanded={isExpanded}
 					onExpandedChange={setIsExpanded}
