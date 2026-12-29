@@ -1,0 +1,36 @@
+.accent {
+	--video-accent-background: color-mix(
+		in srgb,
+		var(--accent-color) 12%,
+		var(--color-background-hover)
+	);
+	--video-accent-text: color-mix(
+		in srgb,
+		var(--accent-color) 20%,
+		var(--color-text)
+	);
+	--video-accent-meta: color-mix(
+		in srgb,
+		var(--accent-color) 35%,
+		var(--color-text)
+	);
+}
+
+@supports (color: oklch(from red 0.5 c h)) {
+	.accent {
+		/* Neutral previews need more lightness contrast against the page. */
+		--video-accent-background: oklch(
+			from var(--accent-color) min(0.92, 0.87 + c) min(c, 0.05) h
+		);
+		--video-accent-text: oklch(from var(--accent-color) 0.24 min(c, 0.035) h);
+		--video-accent-meta: oklch(from var(--accent-color) 0.43 min(c, 0.11) h);
+	}
+
+	:global(html[data-theme='dark']) .accent {
+		--video-accent-background: oklch(
+			from var(--accent-color) max(0.23, 0.31 - c) min(c, 0.05) h
+		);
+		--video-accent-text: oklch(from var(--accent-color) 0.92 min(c, 0.035) h);
+		--video-accent-meta: oklch(from var(--accent-color) 0.75 min(c, 0.11) h);
+	}
+}

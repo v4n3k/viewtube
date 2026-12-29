@@ -16,11 +16,7 @@
 	position: absolute;
 	inset: 0;
 	border-radius: var(--border-radius-sm);
-	background-color: color-mix(
-		in srgb,
-		var(--accent-color) 12%,
-		var(--color-background-hover)
-	);
+	background-color: var(--video-accent-background);
 	z-index: -1;
 	transition:
 		opacity 0.3s ease-in-out,
@@ -36,40 +32,13 @@
 	transition: color 0.3s ease-in-out;
 }
 
-@supports (color: oklch(from red 0.5 c h)) {
-	.videoCard {
-		--title-lightness: 0.24;
-		--meta-lightness: 0.43;
-	}
+.videoCard:is(:hover, :focus-within) .title {
+	color: var(--video-accent-text);
+}
 
-	:global(html[data-theme='dark']) .videoCard {
-		--title-lightness: 0.92;
-		--meta-lightness: 0.75;
-	}
-
-	/* Neutral previews need more lightness contrast against the page. */
-	.tint {
-		background-color: oklch(
-			from var(--accent-color) min(0.92, 0.87 + c) min(c, 0.05) h
-		);
-	}
-
-	:global(html[data-theme='dark']) .tint {
-		background-color: oklch(
-			from var(--accent-color) max(0.23, 0.31 - c) min(c, 0.05) h
-		);
-	}
-
-	.videoCard:is(:hover, :focus-within) .title {
-		color: oklch(
-			from var(--accent-color) var(--title-lightness) min(c, 0.035) h
-		);
-	}
-
-	.videoCard:is(:hover, :focus-within)
-		:is(.videoStats, .channelName:not(:hover)) {
-		color: oklch(from var(--accent-color) var(--meta-lightness) min(c, 0.11) h);
-	}
+.videoCard:is(:hover, :focus-within)
+	:is(.videoStats, .channelName:not(:hover)) {
+	color: var(--video-accent-meta);
 }
 
 .previewContainer {

@@ -6,13 +6,9 @@ import {
 	ChannelLinkProvider,
 	RelativeTime,
 } from '@/shared/ui';
-import type { CSSProperties } from 'react';
+import { getVideoAccentProps } from '../videoAccent';
 import { VideoPreview, VideoTitleLink } from '../VideoPreview';
 import styles from './VideoCard.module.css';
-
-type VideoCardStyle = CSSProperties & {
-	'--accent-color': string;
-};
 
 interface VideoCardProps {
 	video: VideoCardDTO;
@@ -30,10 +26,8 @@ export const VideoCard = ({ video, withChannel }: VideoCardProps) => {
 		channelAvatar,
 	} = video;
 
-	const cardStyle: VideoCardStyle = { '--accent-color': accentColor };
-
 	return (
-		<li className={styles.videoCard} style={cardStyle}>
+		<li {...getVideoAccentProps(styles.videoCard, accentColor)}>
 			<span aria-hidden className={styles.tint} />
 			<VideoPreview
 				video={video}
