@@ -5,6 +5,7 @@ import {
 	type ComponentProps,
 	type MouseEvent,
 	startTransition,
+	useImperativeHandle,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -26,7 +27,22 @@ type ExpandableTextProps = ComponentProps<'p'> &
 		onOverflowChange?: (hasOverflow: boolean) => void;
 	};
 
+function measureTextOverflow(element: HTMLParagraphElement, maxLines: number) {
+	element.style.setProperty('--expandable-text-max-lines', String(maxLines));
+	const originalClassName = element.className;
+
+	element.className = styles.text;
+	const fullHeight = element.scrollHeight;
+
+	element.className = clsx(styles.text, styles.clamped);
+	const clampedHeight = element.clientHeight;
+
+	element.className = originalClassName;
+	return fullHeight > clampedHeight;
+}
+
 export const ExpandableText = ({
+	ref,
 	textClassName,
 	className,
 	children,
@@ -41,30 +57,16 @@ export const ExpandableText = ({
 	const [shouldShowButton, setShouldShowButton] = useState(false);
 
 	const textRef = useRef<HTMLParagraphElement | null>(null);
+	useImperativeHandle(ref, () => textRef.current!, []);
 
 	const textContent = useMemo(() => String(children || '').trim(), [children]);
 
 	useLayoutEffect(() => {
-		const currentElement = textRef.current;
+		const element = textRef.current;
+		if (!element) return;
 
-		if (!currentElement) return;
+		const hasOverflow = measureTextOverflow(element, maxLines);
 
-		currentElement.style.setProperty(
-			'--expandable-text-max-lines',
-			String(maxLines),
-		);
-
-		const originalClassName = currentElement.className;
-
-		currentElement.className = styles.text;
-		const fullHeight = currentElement.scrollHeight;
-
-		currentElement.className = clsx(styles.text, styles.clamped);
-		const clampedHeight = currentElement.clientHeight;
-
-		currentElement.className = originalClassName;
-
-		const hasOverflow = fullHeight > clampedHeight;
 		startTransition(() => {
 			setShouldShowButton(hasOverflow);
 			onOverflowChange?.(hasOverflow);
