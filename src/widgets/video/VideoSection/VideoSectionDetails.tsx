@@ -1,5 +1,8 @@
+'use client';
+
 import { ChannelOverview } from '@/entities/channel/ui';
 import type { Video } from '@/entities/video/model';
+import { useRequireChannel } from '@/features/auth/useRequireChannel';
 import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
 import { ReactionButtons } from '@/features/video/ReactionButtons';
 import { SaveButton } from '@/features/video/saveVideo';
@@ -15,36 +18,45 @@ export function VideoSectionDetails({
 	currentChannelId,
 }: VideoSectionDetailsProps) {
 	const { id: videoId, isSaved, channel } = video;
-	const canSubscribe =
-		currentChannelId !== null && currentChannelId !== channel.id;
+	const canSubscribe = currentChannelId !== channel.id;
+	const { onRequestChannel, channelRequiredModal } = useRequireChannel();
 
 	return (
-		<VideoDetails
-			video={video}
-			channelOverview={
-				<ChannelOverview
-					id={channel.id}
-					name={channel.name}
-					avatarUrl={channel.avatarUrl}
-					subscribersCount={channel.subscribersCount}
-					subscriptionButton={
-						canSubscribe && (
-							<SubscribeToChannelButton
-								isSubscribed={channel.isSubscribed}
-								subscribedToChannelId={channel.id}
-							/>
-						)
-					}
-				/>
-			}
-			videoActions={
-				currentChannelId !== null && (
+		<>
+			{channelRequiredModal}
+			<VideoDetails
+				video={video}
+				channelOverview={
+					<ChannelOverview
+						id={channel.id}
+						name={channel.name}
+						avatarUrl={channel.avatarUrl}
+						subscribersCount={channel.subscribersCount}
+						subscriptionButton={
+							canSubscribe && (
+								<SubscribeToChannelButton
+									onRequestChannel={onRequestChannel}
+									isSubscribed={channel.isSubscribed}
+									subscribedToChannelId={channel.id}
+								/>
+							)
+						}
+					/>
+				}
+				videoActions={
 					<>
-						<ReactionButtons video={video} />
-						<SaveButton videoId={videoId} isSaved={isSaved} />
+						<ReactionButtons
+							onRequestChannel={onRequestChannel}
+							video={video}
+						/>
+						<SaveButton
+							onRequestChannel={onRequestChannel}
+							videoId={videoId}
+							isSaved={isSaved}
+						/>
 					</>
-				)
-			}
-		/>
+				}
+			/>
+		</>
 	);
 }

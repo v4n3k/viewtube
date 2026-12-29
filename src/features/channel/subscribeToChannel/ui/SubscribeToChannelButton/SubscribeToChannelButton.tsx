@@ -6,6 +6,7 @@ import { useToggleSubscription } from '../../model';
 import styles from './SubscribeToChannelButton.module.css';
 
 interface SubscribeToChannelButtonProps {
+	onRequestChannel?: () => void;
 	isSubscribed: boolean;
 	subscribedToChannelId: number;
 }
@@ -13,6 +14,7 @@ interface SubscribeToChannelButtonProps {
 const ICON_SIZE = 20;
 
 export const SubscribeToChannelButton = ({
+	onRequestChannel,
 	isSubscribed,
 	subscribedToChannelId,
 }: SubscribeToChannelButtonProps) => {
@@ -22,7 +24,7 @@ export const SubscribeToChannelButton = ({
 			disabled={isPending}
 			aria-pressed={isSubscribed}
 			className={styles.subscribeButton}
-			onClick={() => mutate(!isSubscribed)}
+			onClick={onRequestChannel ?? (() => mutate(!isSubscribed))}
 		>
 			<Show when={isSubscribed}>
 				Subscribed <MdCheckCircle size={ICON_SIZE} />

@@ -4,6 +4,7 @@ import type { ChannelDetailsDTO } from '@/entities/channel/model';
 import { ChannelBanner } from '@/entities/channel/ui';
 import { useSession } from '@/entities/session';
 import { useGetChannel } from '@/features/channel/getChannel';
+import { useRequireChannel } from '@/features/auth/useRequireChannel';
 import { SubscribeToChannelButton } from '@/features/channel/subscribeToChannel';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { avatarTransition } from '@/shared/lib/avatarTransition';
@@ -104,7 +105,7 @@ function ChannelInfo({
 	} = channel;
 
 	const isOwner = channelId === viewerChannelId;
-	const canSubscribe = viewerChannelId !== null && !isOwner;
+	const { onRequestChannel, channelRequiredModal } = useRequireChannel();
 
 	const handleEditClick = () => {
 		router.push(PATH_GENERATORS.editChannel(channelId));
@@ -124,8 +125,10 @@ function ChannelInfo({
 			</div>
 			<ExpandableText maxLines={2}>{description}</ExpandableText>
 
-			<Show when={canSubscribe}>
+			{channelRequiredModal}
+			<Show when={!isOwner}>
 				<SubscribeToChannelButton
+					onRequestChannel={onRequestChannel}
 					isSubscribed={isSubscribed}
 					subscribedToChannelId={channelId}
 				/>

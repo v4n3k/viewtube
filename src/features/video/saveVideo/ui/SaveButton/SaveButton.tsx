@@ -8,9 +8,11 @@ import styles from './SaveButton.module.css';
 const ICON_SIZE = 20;
 export function SaveButton({
 	videoId,
+	onRequestChannel,
 	isSaved,
 }: {
 	videoId: number;
+	onRequestChannel?: () => void;
 	isSaved: boolean;
 }) {
 	const { mutate, isPending } = useToggleSaveVideo(videoId);
@@ -19,7 +21,7 @@ export function SaveButton({
 			disabled={isPending}
 			aria-pressed={isSaved}
 			className={styles.saveButton}
-			onClick={() => mutate(!isSaved)}
+			onClick={onRequestChannel ?? (() => mutate(!isSaved))}
 		>
 			<Show when={isSaved}>
 				<FillBookmarkIcon size={ICON_SIZE} /> Saved

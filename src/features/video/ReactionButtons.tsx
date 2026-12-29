@@ -12,8 +12,10 @@ import {
 import { useVideoReaction } from './useVideoAction';
 
 export function ReactionButtons({
+	onRequestChannel,
 	video,
 }: {
+	onRequestChannel?: () => void;
 	video: Pick<Video, 'id' | 'likesCount' | 'isLiked' | 'isDisliked'>;
 }) {
 	const { mutate, isPending } = useVideoReaction(video.id);
@@ -33,7 +35,9 @@ export function ReactionButtons({
 				aria-pressed={isLiked}
 				aria-label={`Like, ${likesLabel}`}
 				title={likesLabel}
-				onClick={() => mutate(isLiked ? 'unlike' : 'like')}
+				onClick={
+					onRequestChannel ?? (() => mutate(isLiked ? 'unlike' : 'like'))
+				}
 			>
 				<Like size={20} />
 				{formattedLikesCount}
@@ -42,7 +46,10 @@ export function ReactionButtons({
 				disabled={isPending}
 				aria-pressed={isDisliked}
 				aria-label='Dislike'
-				onClick={() => mutate(isDisliked ? 'undislike' : 'dislike')}
+				onClick={
+					onRequestChannel ??
+					(() => mutate(isDisliked ? 'undislike' : 'dislike'))
+				}
 			>
 				<Dislike size={20} />
 			</Button>

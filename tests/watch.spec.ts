@@ -98,9 +98,17 @@ test('a guest sees public video and channel without a local channel', async ({
 	await expect(page.getByText('Thread 45')).toBeVisible();
 	expect(threads).toEqual([]);
 	await expect(page.getByPlaceholder('Add comment...')).toHaveCount(0);
-	await expect(
-		page.getByRole('button', { name: 'Like', exact: true }),
-	).toHaveCount(0);
+	const like = page.getByRole('button', { name: 'Like, 12,300 likes' });
+	await expect(like).toHaveText('12.3K');
+	await expect(like).toHaveAttribute('title', '12,300 likes');
+	const dialog = page.getByRole('dialog', { name: 'Sign in to continue' });
+	for (const name of ['Like, 12,300 likes', 'Dislike', 'Save', 'Subscribe']) {
+		const button = page.getByRole('button', { name, exact: true });
+		await button.click();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(button).toBeFocused();
+		await expect(button).toHaveAttribute('aria-pressed', 'false');
+	}
 	await page.goto('/channels/2');
 	await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible();
 	const card = page.getByRole('listitem').filter({ hasText: video.title });
@@ -120,6 +128,32 @@ test('a guest sees public video and channel without a local channel', async ({
 	);
 	await card.hover();
 	await expect(tint).not.toHaveCSS('opacity', '0');
+});
+
+test('guest can sign in from a channel subscription prompt', async ({
+	page,
+}) => {
+	await mockApi(page);
+	await page.goto('/channels/2');
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Sign in' })
+		.click();
+	await expect(page).toHaveURL(/\/auth\/sign-in$/);
+});
+
+test('viewer without a channel can create one from video actions', async ({
+	page,
+}) => {
+	await mockApi(page, 0);
+	await page.goto('/videos/17');
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Create channel' })
+		.click();
+	await expect(page).toHaveURL(/\/create-channel$/);
 });
 
 test('channel description handles expansion independently', async ({
