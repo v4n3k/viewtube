@@ -1,5 +1,5 @@
 import type { Channel } from '@/entities/channel/model';
-import { formatNumber } from '@/shared/lib';
+import { formatCompactNumber } from '@/shared/lib';
 import { ChannelAvatar, ChannelLink, ChannelLinkProvider } from '@/shared/ui';
 import type { ReactNode } from 'react';
 import styles from './ChannelOverview.module.css';
@@ -16,7 +16,7 @@ export const ChannelOverview = ({
 	subscribersCount,
 	subscriptionButton,
 }: ChannelOverviewProps) => {
-	const formattedSubscribersCount = formatNumber(subscribersCount);
+	const formattedSubscribersCount = formatCompactNumber(subscribersCount);
 
 	return (
 		<div className={styles.channelOverview}>

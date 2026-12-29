@@ -1,4 +1,4 @@
-export { formatNumber } from './format';
+export { formatCompactNumber } from './format';
 export { getQueryClient } from './getQueryClient';
 export {
 	applyThemeToDOM,
