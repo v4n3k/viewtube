@@ -17,26 +17,28 @@ export function useToggleSubscription(target: number) {
 		mutationFn: async (subscribe: boolean) => {
 			const subscriberChannelId = requireChannel(channelId);
 
-			if (subscribe)
+			if (subscribe) {
 				await subscribeToChannel({
 					subscriberChannelId,
 					subscribeToChannelId: target,
 				});
-			else
+			} else {
 				await unsubscribeFromChannel({
 					subscriberChannelId,
 					unsubscribeFromChannelId: target,
 				});
+			}
 		},
 
-		onSuccess: () =>
-			Promise.all([
+		onSuccess: () => {
+			return Promise.all([
 				client.invalidateQueries({ queryKey: keys.channel(target) }),
 				refreshChannelVideos(client, target),
 				client.invalidateQueries({
 					queryKey: keys.feed('subscribed', channelId),
 				}),
 				client.invalidateQueries({ queryKey: keys.channelLists }),
-			]),
+			]);
+		},
 	});
 }

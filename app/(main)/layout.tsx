@@ -11,7 +11,11 @@ export default async function MainLayout({
 }) {
 	const client = getQueryClient();
 	const session = await getServerSession();
-	if (session !== undefined) client.setQueryData(keys.session, session);
+
+	if (session !== undefined) {
+		client.setQueryData(keys.session, session);
+	}
+
 	return (
 		<HydrationBoundary state={dehydrate(client)}>
 			<MainShell>{children}</MainShell>
