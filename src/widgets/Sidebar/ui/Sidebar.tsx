@@ -1,9 +1,8 @@
 'use client';
 
 import { useSession } from '@/entities/session';
-import { PATH_GENERATORS } from '@/shared/config/routes';
 import { ThemeToggle } from '@/features/theme/toggleTheme';
-import { useSidebarStore } from '@/shared/lib';
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { Show } from '@/shared/ui';
 import {
 	ArrowRightIcon,
@@ -15,35 +14,15 @@ import {
 	SubscriptionsIcon,
 	WatchLaterIcon,
 } from '@/shared/ui/icons';
-import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
-import clsx from 'clsx';
 import { SidebarLink } from '../ui/SidebarLink/SidebarLink';
 import { SidebarSection } from '../ui/SidebarSection/SidebarSection';
 import styles from './Sidebar.module.css';
 
-export const Sidebar = () => {
-	const pathname = usePathname();
-	const setExpanded = useSidebarStore(state => state.setExpanded);
-	useEffect(() => {
-		const mobile = window.matchMedia('(max-width:760px)');
-		function sync() {
-			setExpanded(!mobile.matches);
-		}
-		if (mobile.matches) setExpanded(false);
-		mobile.addEventListener('change', sync);
-		return () => mobile.removeEventListener('change', sync);
-	}, [pathname, setExpanded]);
+export const Sidebar = ({ isExpanded }: { isExpanded: boolean }) => {
 	const { channelId, session } = useSession();
 
-	const isSidebarExpanded = useSidebarStore(state => state.isSidebarExpanded);
-
 	return (
-		<aside
-			className={clsx(styles.sidebar, {
-				[styles.expanded]: isSidebarExpanded,
-			})}
-		>
+		<aside className={styles.sidebar} data-expanded={isExpanded}>
 			<SidebarSection>
 				<SidebarLink href={PATH_GENERATORS.home()} Icon={HomeIcon}>
 					Home
@@ -56,7 +35,7 @@ export const Sidebar = () => {
 				</SidebarLink>
 			</SidebarSection>
 
-			<SidebarSection withoutDivider={!isSidebarExpanded}>
+			<SidebarSection withoutDivider={!isExpanded}>
 				<SidebarLink
 					href={
 						channelId
@@ -91,7 +70,7 @@ export const Sidebar = () => {
 				</SidebarLink>
 			</SidebarSection>
 
-			<Show when={isSidebarExpanded}>
+			<Show when={isExpanded}>
 				<SidebarSection title='Theme' withoutDivider>
 					<ThemeToggle />
 				</SidebarSection>

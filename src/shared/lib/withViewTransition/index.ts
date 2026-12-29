@@ -1,1 +1,0 @@
-export { withViewTransition } from './withViewTransition';

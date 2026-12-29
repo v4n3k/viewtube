@@ -1,9 +1,7 @@
 'use client';
 
 import { returnFromVideo } from '@/entities/video/lib/transitions';
-import { useSidebarStore } from '@/shared/lib';
 import { Link, Show } from '@/shared/ui';
-import clsx from 'clsx';
 import { usePathname } from 'next/navigation';
 import { ReactNode } from 'react';
 import { IconType } from 'react-icons';
@@ -23,14 +21,11 @@ export const SidebarLink = ({
 	children,
 }: SidebarLinkProps) => {
 	const pathname = usePathname();
-	const isSidebarExpanded = useSidebarStore(state => state.isSidebarExpanded);
 
 	return (
 		<li>
 			<Link
-				className={clsx(styles.sidebarLink, {
-					[styles.expanded]: isSidebarExpanded,
-				})}
+				className={styles.sidebarLink}
 				href={href}
 				transitionTypes={returnFromVideo(pathname)}
 				aria-label={typeof children === 'string' ? children : undefined}
@@ -40,13 +35,7 @@ export const SidebarLink = ({
 					{Icon => <Icon size={24} />}
 				</Show>
 
-				<span
-					className={clsx(styles.linkText, {
-						[styles.expanded]: isSidebarExpanded,
-					})}
-				>
-					{children}
-				</span>
+				<span className={styles.linkText}>{children}</span>
 
 				<Show when={iconPosition === 'right' && Icon}>
 					{Icon => <Icon size={24} />}

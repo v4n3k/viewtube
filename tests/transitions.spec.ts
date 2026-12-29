@@ -62,6 +62,43 @@ async function delayResponse(page: Page, pattern: string) {
 	return release;
 }
 
+for (const width of [1280, 390]) {
+	test(`sidebar animates both ways at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await mockApi(page);
+		const events = await recordTransitions(page);
+		await page.goto('/');
+		const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+		const sidebar = page.locator('aside');
+		const desktop = width > 760;
+		const duration = (pseudoElement: string) =>
+			events.find(event => event.pseudoElement === pseudoElement)?.elapsedTime;
+		await expect(toggle).toHaveAttribute('aria-expanded', String(desktop));
+
+		for (const expanded of [!desktop, desktop]) {
+			events.length = 0;
+			await toggle.click();
+			await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+			if (expanded || desktop) {
+				await expect(sidebar).toHaveCSS('width', expanded ? '200px' : '64px');
+			} else {
+				await expect(sidebar).toBeHidden();
+			}
+			const snapshot = expanded ? 'new' : 'old';
+			const sidebarMotion = `::view-transition-${snapshot}(sidebar)`;
+			const contentMotion = '::view-transition-group(sidebar-content)';
+			await expect.poll(() => duration(sidebarMotion)).toBeGreaterThan(0);
+			if (desktop) {
+				await expect
+					.poll(() => duration(contentMotion))
+					.toBe(duration(sidebarMotion));
+			} else {
+				expect(duration(contentMotion)).toBeUndefined();
+			}
+		}
+	});
+}
+
 test('video transition keeps the selected preview while details load', async ({
 	page,
 }) => {

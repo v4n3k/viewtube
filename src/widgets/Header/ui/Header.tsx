@@ -5,7 +5,6 @@ import { useSession } from '@/entities/session';
 import { useSignOut } from '@/features/auth/signOut/useSignOut';
 import { useGetChannel } from '@/features/channel/getChannel';
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { useSidebarStore, withViewTransition } from '@/shared/lib';
 import { Avatar, Button, Link, Show } from '@/shared/ui';
 import { usePathname, useRouter } from 'next/navigation';
 import { GoPlus } from 'react-icons/go';
@@ -16,17 +15,17 @@ import {
 import styles from './Header.module.css';
 import { SearchBox } from './SearchBox';
 
-export const Header = () => {
+interface HeaderProps {
+	isSidebarExpanded: boolean;
+	onToggleSidebar: () => void;
+}
+
+export const Header = ({ isSidebarExpanded, onToggleSidebar }: HeaderProps) => {
 	const signOut = useSignOut();
 	const router = useRouter();
 	const pathname = usePathname();
 	const viewer = useSession();
 	const { channelId, isAuth, isPending, isError } = viewer;
-
-	const isSidebarExpanded = useSidebarStore(state => state.isSidebarExpanded);
-	const toggleSidebar = useSidebarStore(state => state.toggleSidebar);
-
-	const handleToggleSidebar = () => withViewTransition(toggleSidebar);
 
 	const { data: channel } = useGetChannel(channelId, viewer);
 
@@ -50,7 +49,7 @@ export const Header = () => {
 					aria-expanded={isSidebarExpanded}
 					className={styles.toggleSidebarButton}
 					background='transparent'
-					onClick={handleToggleSidebar}
+					onClick={onToggleSidebar}
 				>
 					{isSidebarExpanded ? (
 						<TbLayoutSidebarLeftCollapse size={24} />

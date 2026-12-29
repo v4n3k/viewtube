@@ -6,6 +6,10 @@
 	pointer-events: none;
 }
 
+:root:active-view-transition-type(sidebar) {
+	view-transition-name: none;
+}
+
 :root:active-view-transition-type(video-description) {
 	--video-scroll-name: video-scroll;
 	view-transition-name: none;
@@ -35,6 +39,8 @@
 	animation: none;
 }
 
+::view-transition-group(sidebar),
+::view-transition-group(sidebar-content),
 ::view-transition-group(.text-expand),
 ::view-transition-group(.text-collapse),
 ::view-transition-group(.text-toggle),
@@ -46,7 +52,18 @@
 	animation-timing-function: var(--motion-ease);
 }
 
-/* Reveal the full paragraph through the changing height without scaling glyphs. */
+/* Keep the live content moving with the sidebar without overlapping two layouts. */
+::view-transition-old(sidebar-content) {
+	display: none;
+}
+
+::view-transition-new(sidebar-content) {
+	height: 100%;
+	animation: none;
+}
+
+::view-transition-image-pair(sidebar-content),
+::view-transition-image-pair(sidebar),
 ::view-transition-image-pair(.text-expand),
 ::view-transition-image-pair(.text-collapse) {
 	overflow: clip;
@@ -70,6 +87,13 @@
 ::view-transition-new(.text-expand),
 ::view-transition-old(.text-collapse) {
 	animation: none;
+	object-fit: none;
+	object-position: top left;
+}
+
+::view-transition-old(sidebar),
+::view-transition-new(sidebar) {
+	height: 100%;
 	object-fit: none;
 	object-position: top left;
 }

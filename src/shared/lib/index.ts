@@ -8,5 +8,3 @@ export {
 } from './theme';
 
 export { addQueryParams, generatePath } from './url';
-export { useSidebarStore } from './useSidebarStore';
-export { withViewTransition } from './withViewTransition';
