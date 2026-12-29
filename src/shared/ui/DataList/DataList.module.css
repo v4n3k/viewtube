@@ -1,4 +1,5 @@
 .dataListSection {
+	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-lg);
@@ -19,14 +20,36 @@
 }
 
 .list {
-	gap: var(--spacing-xl);
+	gap: var(--list-gap);
 	width: 100%;
 	padding-bottom: var(--spacing-xl);
 }
 
 .list.grid {
+	--card-min: 350px;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+	grid-template-columns: repeat(
+		auto-fill,
+		minmax(min(100%, var(--card-min)), 1fr)
+	);
+}
+
+/* Base the column count on the expanded sidebar to avoid reflow mid-toggle. */
+@supports (grid-template-columns: repeat(round(down, 100vw / 300px), 1fr)) {
+	@media (width > 760px) {
+		.list.grid {
+			--available: min(
+				100cqi,
+				var(--main-width-with-sidebar, 100vw) - 2 * var(--spacing-md)
+			);
+			--columns: round(
+				down,
+				(var(--available) + var(--list-gap)) /
+					(var(--card-min) + var(--list-gap))
+			);
+			grid-template-columns: repeat(max(1, var(--columns)), minmax(0, 1fr));
+		}
+	}
 }
 
 .list.verticalList {
@@ -35,9 +58,9 @@
 }
 
 .list.gap-lg {
-	gap: var(--spacing-lg);
+	--list-gap: var(--spacing-lg);
 }
 
 .list.gap-xl {
-	gap: var(--spacing-xl);
+	--list-gap: var(--spacing-xl);
 }

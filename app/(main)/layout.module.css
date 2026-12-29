@@ -53,6 +53,10 @@
 }
 
 .container {
+	--sidebar-width: 200px;
+	--main-width-with-sidebar: calc(
+		100vw - 2 * var(--spacing-lg) - var(--spacing-2xl) - var(--sidebar-width)
+	);
 	display: flex;
 	align-items: flex-start;
 	flex: 1;

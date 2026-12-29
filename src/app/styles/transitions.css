@@ -40,7 +40,6 @@
 }
 
 ::view-transition-group(sidebar),
-::view-transition-group(sidebar-content),
 ::view-transition-group(.text-expand),
 ::view-transition-group(.text-collapse),
 ::view-transition-group(.text-toggle),
@@ -52,17 +51,14 @@
 	animation-timing-function: var(--motion-ease);
 }
 
-/* Keep the live content moving with the sidebar without overlapping two layouts. */
-::view-transition-old(sidebar-content) {
-	display: none;
+/* The live sidebar already animates its width. Only crossfade its contents. */
+@media (width > 760px) {
+	::view-transition-group(sidebar) {
+		animation-name: none;
+		animation-timing-function: var(--transition-easing-default);
+	}
 }
 
-::view-transition-new(sidebar-content) {
-	height: 100%;
-	animation: none;
-}
-
-::view-transition-image-pair(sidebar-content),
 ::view-transition-image-pair(sidebar),
 ::view-transition-image-pair(.text-expand),
 ::view-transition-image-pair(.text-collapse) {

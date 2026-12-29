@@ -70,6 +70,7 @@ for (const width of [1280, 390]) {
 		await page.goto('/');
 		const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
 		const sidebar = page.locator('aside');
+		const preview = page.getByAltText('First recommendation');
 		const desktop = width > 760;
 		const duration = (pseudoElement: string) =>
 			events.find(event => event.pseudoElement === pseudoElement)?.elapsedTime;
@@ -77,23 +78,41 @@ for (const width of [1280, 390]) {
 
 		for (const expanded of [!desktop, desktop]) {
 			events.length = 0;
+			const before = await preview.evaluate(image => image.clientWidth);
+			if (desktop) {
+				await sidebar.evaluate(el => {
+					el.addEventListener(
+						'transitionrun',
+						() => {
+							const motion = el.getAnimations()[0];
+							motion.pause();
+							motion.currentTime =
+								Number(motion.effect!.getTiming().duration) / 2;
+						},
+						{ once: true },
+					);
+				});
+			}
 			await toggle.click();
 			await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
-			if (expanded || desktop) {
+			if (desktop) {
+				await expect(sidebar).toHaveCSS('width', '132px');
+				const middle = await preview.evaluate(image => image.clientWidth);
+				await sidebar.evaluate(el => el.getAnimations()[0].play());
 				await expect(sidebar).toHaveCSS('width', expanded ? '200px' : '64px');
+				const after = await preview.evaluate(image => image.clientWidth);
+				expect(after).not.toBe(before);
+				expect(middle).toBeCloseTo((before + after) / 2, 0);
+			} else if (expanded) {
+				await expect(sidebar).toHaveCSS('width', '200px');
 			} else {
 				await expect(sidebar).toBeHidden();
 			}
 			const snapshot = expanded ? 'new' : 'old';
 			const sidebarMotion = `::view-transition-${snapshot}(sidebar)`;
-			const contentMotion = '::view-transition-group(sidebar-content)';
 			await expect.poll(() => duration(sidebarMotion)).toBeGreaterThan(0);
-			if (desktop) {
-				await expect
-					.poll(() => duration(contentMotion))
-					.toBe(duration(sidebarMotion));
-			} else {
-				expect(duration(contentMotion)).toBeUndefined();
+			if (!desktop) {
+				expect(await preview.evaluate(image => image.clientWidth)).toBe(before);
 			}
 		}
 	});

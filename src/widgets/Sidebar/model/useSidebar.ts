@@ -23,9 +23,6 @@ export function useSidebar() {
 	function toggle() {
 		startTransition(() => {
 			addTransitionType('sidebar');
-			if (!window.matchMedia(mobileQuery).matches) {
-				addTransitionType('sidebar-resize');
-			}
 			setExpanded(expanded => !expanded);
 		});
 	}

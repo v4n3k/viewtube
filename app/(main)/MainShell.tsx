@@ -27,19 +27,13 @@ const MainShell = ({ children }: Readonly<{ children: React.ReactNode }>) => {
 				>
 					<Sidebar isExpanded={sidebar.isExpanded} />
 				</ViewTransition>
-				<ViewTransition
-					name='sidebar-content'
-					default='none'
-					update={{ 'sidebar-resize': 'auto', default: 'none' }}
-				>
-					<ScrollRestoration className={styles.mainScroll}>
-						<main className={styles.main}>
-							<AmbientLayerContext value={{ layer: ambientLayer, container }}>
-								{children}
-							</AmbientLayerContext>
-						</main>
-					</ScrollRestoration>
-				</ViewTransition>
+				<ScrollRestoration className={styles.mainScroll}>
+					<main className={styles.main}>
+						<AmbientLayerContext value={{ layer: ambientLayer, container }}>
+							{children}
+						</AmbientLayerContext>
+					</main>
+				</ScrollRestoration>
 			</div>
 		</div>
 	);

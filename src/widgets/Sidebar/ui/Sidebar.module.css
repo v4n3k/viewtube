@@ -5,11 +5,19 @@
 	width: 64px;
 	min-width: 64px;
 	height: 100%;
+	overflow-x: hidden;
 	overflow-y: auto;
+	white-space: nowrap;
 }
 
 .sidebar[data-expanded='true'] {
-	width: 200px;
+	width: var(--sidebar-width);
+}
+
+@media (width > 760px) and (prefers-reduced-motion: no-preference) {
+	.sidebar {
+		transition: width 220ms var(--transition-easing-default);
+	}
 }
 
 @media (max-width: 760px) {
