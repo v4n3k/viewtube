@@ -4,10 +4,8 @@ import { ChannelAvatar, ChannelLink, ChannelLinkProvider } from '@/shared/ui';
 import type { ReactNode } from 'react';
 import styles from './ChannelOverview.module.css';
 
-interface ChannelOverviewProps extends Pick<
-	Channel,
-	'id' | 'avatarUrl' | 'name' | 'subscribersCount'
-> {
+interface ChannelOverviewProps
+	extends Pick<Channel, 'id' | 'avatarUrl' | 'name' | 'subscribersCount'> {
 	subscriptionButton?: ReactNode;
 }
 
@@ -27,8 +25,10 @@ export const ChannelOverview = ({
 					<ChannelAvatar src={avatarUrl} size='xl' />
 				</ChannelLink>
 				<div>
-					<ChannelLink>{name}</ChannelLink>
-					<span>{formattedSubscribersCount} subscribers</span>
+					<ChannelLink className={styles.channelName}>{name}</ChannelLink>
+					<span className={styles.subscribersCount}>
+						{formattedSubscribersCount} subscribers
+					</span>
 				</div>
 			</ChannelLinkProvider>
 			{subscriptionButton}

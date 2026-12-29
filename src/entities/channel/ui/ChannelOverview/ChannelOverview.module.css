@@ -8,3 +8,18 @@
 	flex-wrap: wrap;
 	overflow-wrap: anywhere;
 }
+
+.channelName {
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	color: var(--color-text);
+
+	&:hover {
+		color: var(--color-secondary);
+		transition: color ease-in-out 0.2s;
+	}
+}
+
+.subscribersCount {
+	color: var(--color-secondary);
+}
