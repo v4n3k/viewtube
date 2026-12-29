@@ -2,7 +2,8 @@
 
 import clsx from 'clsx';
 import {
-	ComponentProps,
+	type ComponentProps,
+	type MouseEvent,
 	startTransition,
 	useLayoutEffect,
 	useMemo,
@@ -13,19 +14,30 @@ import {
 import { Show } from '../helpers';
 import styles from './ExpandableText.module.css';
 
-interface ExpandableTextProps extends ComponentProps<'p'> {
-	textClassName?: string;
-	maxLines?: number;
-	children: React.ReactNode;
-}
+type ExpansionProps =
+	| { isExpanded: boolean; onExpandedChange: (expanded: boolean) => void }
+	| { isExpanded?: never; onExpandedChange?: never };
+
+type ExpandableTextProps = ComponentProps<'p'> &
+	ExpansionProps & {
+		textClassName?: string;
+		maxLines?: number;
+		children: React.ReactNode;
+		onOverflowChange?: (hasOverflow: boolean) => void;
+	};
 
 export const ExpandableText = ({
 	textClassName,
 	className,
 	children,
 	maxLines = 3,
+	isExpanded: controlledExpanded,
+	onExpandedChange,
+	onOverflowChange,
 }: ExpandableTextProps) => {
-	const [isExpanded, setIsExpanded] = useState(false);
+	const [internalExpanded, setInternalExpanded] = useState(false);
+	const isExpanded = controlledExpanded ?? internalExpanded;
+	const setIsExpanded = onExpandedChange ?? setInternalExpanded;
 	const [shouldShowButton, setShouldShowButton] = useState(false);
 
 	const textRef = useRef<HTMLParagraphElement | null>(null);
@@ -50,13 +62,18 @@ export const ExpandableText = ({
 		currentElement.className = clsx(styles.text, styles.clamped);
 		const clampedHeight = currentElement.clientHeight;
 
-		startTransition(() => setShouldShowButton(fullHeight > clampedHeight));
-
 		currentElement.className = originalClassName;
-	}, [textContent, maxLines]);
 
-	const toggleExpand = () => {
-		startTransition(() => setIsExpanded(prev => !prev));
+		const hasOverflow = fullHeight > clampedHeight;
+		startTransition(() => {
+			setShouldShowButton(hasOverflow);
+			onOverflowChange?.(hasOverflow);
+		});
+	}, [textContent, maxLines, onOverflowChange]);
+
+	const toggleExpand = (event: MouseEvent<HTMLButtonElement>) => {
+		event.stopPropagation();
+		startTransition(() => setIsExpanded(!isExpanded));
 	};
 
 	return (
@@ -72,6 +89,7 @@ export const ExpandableText = ({
 				</p>
 				<Show when={shouldShowButton}>
 					<button
+						type='button'
 						className={clsx(styles.button, { [styles.showLess]: isExpanded })}
 						onClick={toggleExpand}
 						aria-expanded={isExpanded}

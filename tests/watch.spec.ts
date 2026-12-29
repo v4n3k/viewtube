@@ -121,6 +121,25 @@ test('a guest sees public video and channel without a local channel', async ({
 	await card.hover();
 	await expect(tint).not.toHaveCSS('opacity', '0');
 });
+
+test('channel description handles expansion independently', async ({
+	page,
+}) => {
+	await mockApi(page);
+	await page.route('**/api/channels/2', route =>
+		route.fulfill({
+			json: { ...channel, description: 'First line\nSecond line\nThird line' },
+		}),
+	);
+	await page.goto('/channels/2');
+	const more = page.getByRole('button', { name: 'Show more' });
+	const less = page.getByRole('button', { name: 'Show less' });
+	await more.click();
+	await expect(less).toHaveAttribute('aria-expanded', 'true');
+	await less.click();
+	await expect(more).toHaveAttribute('aria-expanded', 'false');
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	const dark = colorScheme === 'dark';
 	test(`neutral previews have a visible tint on hover and focus in ${colorScheme} mode`, async ({
