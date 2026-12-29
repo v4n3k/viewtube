@@ -593,8 +593,8 @@ test('video actions and description follow the ambient mode toggle', async ({
 }) => {
 	const { toggle } = await openAmbientVideo(page, 'no-preference', 6);
 	const description = page.getByRole('region', { name: 'Video description' });
-	const actions = ['Like', 'Dislike', 'Save', 'Subscribe'].map(name =>
-		page.getByRole('button', { name, exact: true }),
+	const actions = ['Like, 12,300 likes', 'Dislike', 'Save', 'Subscribe'].map(
+		name => page.getByRole('button', { name, exact: true }),
 	);
 	for (const element of [description, ...actions]) {
 		await expect(element).toHaveCSS(
@@ -1005,15 +1005,14 @@ test('like refreshes both the active controls and the cached liked feed', async 
 }) => {
 	await mockApi(page, 6);
 	await page.goto('/videos/17');
-	await expect(
-		page.getByRole('button', { name: 'Like', exact: true }),
-	).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Like,/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Liked videos' }).click();
 	await expect(page.getByText('No videos found')).toBeVisible();
 	await page.goBack();
-	const like = page.getByRole('button', { name: 'Like', exact: true });
+	const like = page.getByRole('button', { name: /^Like,/ });
 	await like.click();
 	await expect(like).toHaveAttribute('aria-pressed', 'true');
+	await expect(like).toHaveAccessibleName('Like, 12,301 likes');
 	await page.getByRole('link', { name: 'Liked videos' }).click();
 	await expect(page).toHaveURL(/\/liked-videos$/);
 	await expect(
@@ -1325,7 +1324,7 @@ test('both reaction controls stay locked until the mutation settles', async ({
 		await route.fulfill({ status: 204 });
 	});
 	await page.goto('/videos/17');
-	const like = page.getByRole('button', { name: 'Like', exact: true });
+	const like = page.getByRole('button', { name: /^Like,/ });
 	const dislike = page.getByRole('button', { name: 'Dislike', exact: true });
 	await like.click();
 	await expect(like).toBeDisabled();

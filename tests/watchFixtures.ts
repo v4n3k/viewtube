@@ -28,6 +28,7 @@ export const video = {
 	duration: 20,
 	channel,
 	allowComments: true,
+	likesCount: 12300,
 	isLiked: false,
 	isSaved: false,
 	isDisliked: false,
@@ -77,7 +78,12 @@ export async function mockApi(page: Page, viewer: number | null = null) {
 					: null,
 			);
 		if (path === '/channels/6/liked') return json(list(liked ? [video] : []));
-		if (path === '/videos/17') return json({ ...video, isLiked: liked });
+		if (path === '/videos/17')
+			return json({
+				...video,
+				likesCount: video.likesCount + Number(liked),
+				isLiked: liked,
+			});
 		if (path === '/channels/6/videos/17/like') {
 			liked = true;
 			return route.fulfill({ status: 204 });

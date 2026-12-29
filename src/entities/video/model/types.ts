@@ -26,6 +26,7 @@ export interface VideoDetailsDTO extends VideoBase {
 	createdAt: string;
 	videoUrl: string;
 	allowComments: boolean;
+	likesCount: number;
 	isLiked: boolean;
 	isDisliked: boolean;
 	isSaved: boolean;

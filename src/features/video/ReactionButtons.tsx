@@ -1,6 +1,7 @@
 'use client';
 
 import type { Video } from '@/entities/video/model';
+import { formatCompactNumber } from '@/shared/lib';
 import { Button } from '@/shared/ui';
 import {
 	DislikeIcon,
@@ -13,27 +14,35 @@ import { useVideoReaction } from './useVideoAction';
 export function ReactionButtons({
 	video,
 }: {
-	video: Pick<Video, 'id' | 'isLiked' | 'isDisliked'>;
+	video: Pick<Video, 'id' | 'likesCount' | 'isLiked' | 'isDisliked'>;
 }) {
 	const { mutate, isPending } = useVideoReaction(video.id);
-	const Like = video.isLiked ? FillLikeIcon : LikeIcon;
-	const Dislike = video.isDisliked ? FillDislikeIcon : DislikeIcon;
+	const { likesCount, isLiked, isDisliked } = video;
+
+	const formattedLikesCount = formatCompactNumber(likesCount);
+
+	const likesLabel = `${likesCount.toLocaleString('en-US')} ${likesCount === 1 ? 'like' : 'likes'}`;
+
+	const Like = isLiked ? FillLikeIcon : LikeIcon;
+	const Dislike = isDisliked ? FillDislikeIcon : DislikeIcon;
 
 	return (
 		<>
 			<Button
 				disabled={isPending}
-				aria-pressed={video.isLiked}
-				aria-label='Like'
-				onClick={() => mutate(video.isLiked ? 'unlike' : 'like')}
+				aria-pressed={isLiked}
+				aria-label={`Like, ${likesLabel}`}
+				title={likesLabel}
+				onClick={() => mutate(isLiked ? 'unlike' : 'like')}
 			>
 				<Like size={20} />
+				{formattedLikesCount}
 			</Button>
 			<Button
 				disabled={isPending}
-				aria-pressed={video.isDisliked}
+				aria-pressed={isDisliked}
 				aria-label='Dislike'
-				onClick={() => mutate(video.isDisliked ? 'undislike' : 'dislike')}
+				onClick={() => mutate(isDisliked ? 'undislike' : 'dislike')}
 			>
 				<Dislike size={20} />
 			</Button>
