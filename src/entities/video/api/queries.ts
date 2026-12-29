@@ -7,11 +7,10 @@ import {
 import {
 	infiniteQueryOptions,
 	queryOptions,
-	type QueryClient,
 	type InfiniteData,
+	type QueryClient,
 } from '@tanstack/react-query';
 import type { VideoCardDTO, VideoDetailsDTO } from '../model';
-
 import {
 	getFeed,
 	getMyVideos,
