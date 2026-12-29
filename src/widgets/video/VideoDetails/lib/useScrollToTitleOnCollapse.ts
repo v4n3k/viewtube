@@ -8,10 +8,8 @@ export function useScrollToTitleOnCollapse(isExpanded: boolean) {
 	const wasExpanded = useRef(isExpanded);
 
 	useLayoutEffect(() => {
-		const collapsed = wasExpanded.current && !isExpanded;
+		if (wasExpanded.current === isExpanded) return;
 		wasExpanded.current = isExpanded;
-
-		if (!collapsed) return;
 
 		const text = descriptionRef.current;
 		const scroller = text?.closest('main')?.parentElement;
@@ -19,14 +17,26 @@ export function useScrollToTitleOnCollapse(isExpanded: boolean) {
 		if (!text || !scroller) return;
 
 		const visibleTop = scroller.getBoundingClientRect().top;
-		if (text.getBoundingClientRect().bottom > visibleTop) return;
+		const root = document.documentElement;
+		root.style.setProperty('--video-scroll-top', `${visibleTop}px`);
 
-		titleRef.current?.scrollIntoView({
-			block: 'start',
-			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-				? 'instant'
-				: 'smooth',
-		});
+		if (!isExpanded && text.getBoundingClientRect().bottom <= visibleTop) {
+			// Capture the final scroll position so the transition owns all motion.
+			const selector = ':active-view-transition-type(video-description)';
+			const transitioning =
+				CSS.supports(`selector(${selector})`) && root.matches(selector);
+			const reducedMotion = window.matchMedia(
+				'(prefers-reduced-motion: reduce)',
+			).matches;
+			titleRef.current?.scrollIntoView({
+				block: 'start',
+				behavior: transitioning || reducedMotion ? 'instant' : 'smooth',
+			});
+		}
+
+		return () => {
+			root.style.removeProperty('--video-scroll-top');
+		};
 	}, [isExpanded]);
 
 	return { titleRef, descriptionRef };

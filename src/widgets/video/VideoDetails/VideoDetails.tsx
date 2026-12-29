@@ -3,7 +3,13 @@
 import type { Video } from '@/entities/video/model';
 import { getVideoAccentProps } from '@/entities/video/ui/videoAccent';
 import { ExpandableText, RelativeTime } from '@/shared/ui';
-import { type ReactNode, startTransition, useState } from 'react';
+import {
+	ViewTransition,
+	addTransitionType,
+	startTransition,
+	useState,
+	type ReactNode,
+} from 'react';
 import { useScrollToTitleOnCollapse } from './lib/useScrollToTitleOnCollapse';
 import styles from './VideoDetails.module.css';
 
@@ -24,8 +30,9 @@ export const VideoDetails = ({
 	const canExpand = hasOverflow && !isExpanded;
 	const { titleRef, descriptionRef } = useScrollToTitleOnCollapse(isExpanded);
 
-	const expandDescription = () => {
-		startTransition(() => setIsExpanded(true));
+	const changeExpansion = (expanded: boolean) => {
+		addTransitionType('video-description');
+		setIsExpanded(expanded);
 	};
 
 	return (
@@ -37,26 +44,35 @@ export const VideoDetails = ({
 				{channelOverview}
 				<div className={styles.actionsContainer}>{videoActions}</div>
 			</div>
-			<section
-				{...getVideoAccentProps(styles.descriptionWrapper, accentColor)}
-				aria-label='Video description'
-				data-expandable={canExpand}
-				onClick={canExpand ? expandDescription : undefined}
+			<ViewTransition
+				default='none'
+				update={isExpanded ? 'panel-expand' : 'panel-collapse'}
 			>
-				<div className={styles.viewsAndDate}>
-					<span>{views} views</span>
-					<RelativeTime date={createdAt} />
-				</div>
-				<ExpandableText
-					ref={descriptionRef}
-					maxLines={2}
-					isExpanded={isExpanded}
-					onExpandedChange={setIsExpanded}
-					onOverflowChange={setHasOverflow}
+				<section
+					{...getVideoAccentProps(styles.descriptionWrapper, accentColor)}
+					aria-label='Video description'
+					data-expandable={canExpand}
+					onClick={
+						canExpand
+							? () => startTransition(() => changeExpansion(true))
+							: undefined
+					}
 				>
-					{description}
-				</ExpandableText>
-			</section>
+					<div className={styles.viewsAndDate}>
+						<span>{views} views</span>
+						<RelativeTime date={createdAt} />
+					</div>
+					<ExpandableText
+						ref={descriptionRef}
+						maxLines={2}
+						isExpanded={isExpanded}
+						onExpandedChange={changeExpansion}
+						onOverflowChange={setHasOverflow}
+					>
+						{description}
+					</ExpandableText>
+				</section>
+			</ViewTransition>
 		</div>
 	);
 };

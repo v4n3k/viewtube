@@ -6,6 +6,81 @@
 	pointer-events: none;
 }
 
+:root:active-view-transition-type(video-description) {
+	--video-scroll-name: video-scroll;
+	view-transition-name: none;
+}
+
+:root:active-view-transition-type(video-description)::view-transition {
+	/* React can shrink the transition layer to 0×0, so use viewport bounds. */
+	clip-path: rect(var(--video-scroll-top, 0px) 100vw 100dvh 0);
+}
+
+:root:active-view-transition-type(video-description) [data-video-details] {
+	view-transition-name: description-details;
+}
+
+:root:active-view-transition-type(video-description) [data-comments] {
+	view-transition-name: description-comments;
+}
+
+/* Scroll clamping can move the title between captures. Keep only the live view. */
+::view-transition-old(video-scroll),
+::view-transition-old(description-details) {
+	display: none;
+}
+
+::view-transition-new(video-scroll),
+::view-transition-new(description-details) {
+	animation: none;
+}
+
+::view-transition-group(.text-expand),
+::view-transition-group(.text-collapse),
+::view-transition-group(.text-toggle),
+::view-transition-group(.panel-expand),
+::view-transition-group(.panel-collapse),
+::view-transition-group(description-details),
+::view-transition-group(description-comments) {
+	animation-duration: 280ms;
+	animation-timing-function: var(--motion-ease);
+}
+
+/* Reveal the full paragraph through the changing height without scaling glyphs. */
+::view-transition-image-pair(.text-expand),
+::view-transition-image-pair(.text-collapse) {
+	overflow: clip;
+}
+
+::view-transition-image-pair(.panel-expand),
+::view-transition-image-pair(.panel-collapse) {
+	overflow: clip;
+	border-radius: var(--border-radius-sm);
+}
+
+::view-transition-old(.panel-expand),
+::view-transition-new(.panel-collapse),
+::view-transition-old(.text-expand),
+::view-transition-new(.text-collapse) {
+	display: none;
+}
+
+::view-transition-new(.panel-expand),
+::view-transition-old(.panel-collapse),
+::view-transition-new(.text-expand),
+::view-transition-old(.text-collapse) {
+	animation: none;
+	object-fit: none;
+	object-position: top left;
+}
+
+::view-transition-old(.text-toggle),
+::view-transition-new(.text-toggle) {
+	object-fit: none;
+	object-position: left center;
+	animation-duration: 140ms;
+}
+
 ::view-transition-old(.page),
 ::view-transition-old(.watch) {
 	animation: fade-in 140ms ease-in reverse both;

@@ -72,6 +72,10 @@
 	scrollbar-width: none;
 }
 
+:global(:root:active-view-transition-type(video-description)) .mainScroll {
+	view-transition-name: var(--video-scroll-name);
+}
+
 .main {
 	display: flex;
 	flex-direction: column;

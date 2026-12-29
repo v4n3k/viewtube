@@ -200,8 +200,29 @@ for (const hideText of [false, true]) {
 		await expect(less).toBeInViewport();
 		const before = await titleOffset();
 		expect(before).toBeLessThan(0);
+		const header = page.getByRole('banner');
+		const initialHeader = hideText ? await header.screenshot() : null;
+		if (hideText) {
+			await page.addStyleTag({
+				content: '::view-transition-group(*) { animation-duration: 2s; }',
+			});
+		}
 		await less.click();
 		await expect(more).toBeVisible();
+		if (initialHeader) {
+			await page.waitForFunction(() =>
+				document
+					.getAnimations()
+					.some(
+						animation =>
+							animation instanceof CSSAnimation &&
+							animation.animationName.includes('view-transition'),
+					),
+			);
+			// The transition must already have captured the final scroll position.
+			expect(Math.abs((await titleOffset()) - 16)).toBeLessThan(1);
+			expect((await header.screenshot()).equals(initialHeader)).toBe(true);
+		}
 		const expected = hideText ? 16 : before;
 		await expect
 			.poll(async () => Math.abs((await titleOffset()) - expected))

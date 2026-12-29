@@ -79,8 +79,11 @@ export const ExpandableText = ({
 	};
 
 	return (
-		<ViewTransition>
-			<div className={clsx(styles.expandableText, className)}>
+		<div className={clsx(styles.expandableText, className)}>
+			<ViewTransition
+				default='none'
+				update={isExpanded ? 'text-expand' : 'text-collapse'}
+			>
 				<p
 					className={clsx(styles.text, textClassName, {
 						[styles.clamped]: !isExpanded,
@@ -89,7 +92,9 @@ export const ExpandableText = ({
 				>
 					{textContent}
 				</p>
-				<Show when={shouldShowButton}>
+			</ViewTransition>
+			<Show when={shouldShowButton}>
+				<ViewTransition default='none' update='text-toggle'>
 					<button
 						type='button'
 						className={clsx(styles.button, { [styles.showLess]: isExpanded })}
@@ -98,8 +103,8 @@ export const ExpandableText = ({
 					>
 						{isExpanded ? 'Show less' : 'Show more'}
 					</button>
-				</Show>
-			</div>
-		</ViewTransition>
+				</ViewTransition>
+			</Show>
+		</div>
 	);
 };
