@@ -142,6 +142,72 @@ test('channel description handles expansion independently', async ({
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	const dark = colorScheme === 'dark';
+	test(`video description, views and time share the video accent in ${colorScheme} mode`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		await page.addInitScript(() =>
+			localStorage.setItem('ambientMode', 'false'),
+		);
+		await mockApi(page);
+		await page.route('**/api/videos/17', route =>
+			route.fulfill({
+				json: {
+					...video,
+					accentColor: '#1b47ef',
+					description: 'First line\nSecond line\nThird line',
+				},
+			}),
+		);
+		await page.goto('/videos/17');
+		const section = page.getByRole('region', { name: 'Video description' });
+		const description = section.getByText('First line');
+		const more = section.getByRole('button', { name: 'Show more' });
+		await expect(more).toBeVisible();
+		const background = dark ? 'rgb(33, 33, 33)' : 'rgb(234, 234, 234)';
+		await expect(section).toHaveCSS('background-color', background);
+		const tint = dark ? /^oklch\(0\.23 0\.05 26/ : /^oklch\(0\.92 0\.05 26/;
+		const text = dark ? /^oklch\(0\.92 0\.035 26/ : /^oklch\(0\.24 0\.035 26/;
+		const meta = dark ? /^oklch\(0\.75 0\.11 26/ : /^oklch\(0\.43 0\.11 26/;
+		await description.hover();
+		await expect(section).toHaveCSS('cursor', 'pointer');
+		await expect(section).toHaveCSS('background-color', tint);
+		await expect(description).toHaveCSS('color', text);
+		await expect(section.getByText('10 views')).toHaveCSS('color', meta);
+		await expect(section.locator('time')).toHaveCSS('color', meta);
+		await page.mouse.move(0, 0);
+		await expect(section).toHaveCSS('background-color', background);
+		await more.press('Shift+Tab');
+		await page.keyboard.press('Tab');
+		await expect(more).toBeFocused();
+		await expect(section).toHaveCSS('background-color', tint);
+		await expect(more).toHaveCSS('color', text);
+
+		// Click the views row, outside the visible Show more button.
+		await section.click({ position: { x: 16, y: 14 } });
+		const less = section.getByRole('button', { name: 'Show less' });
+		await expect(less).toBeVisible();
+		await expect(section).toHaveCSS('background-color', background);
+		await expect(section).not.toHaveCSS('cursor', 'pointer');
+		await description.click();
+		await expect(less).toBeVisible();
+		await less.click();
+		await expect(more).toBeVisible();
+		await section.click({ position: { x: 4, y: 4 } });
+		await expect(less).toBeVisible();
+		await less.click();
+		await page.mouse.move(0, 0);
+		await expect(more).toBeVisible();
+		await expect(section).toHaveCSS('background-color', background);
+		await expect(description).toHaveCSS(
+			'color',
+			dark ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)',
+		);
+		await more.press('Enter');
+		await expect(less).toHaveAttribute('aria-expanded', 'true');
+		await expect(section).not.toHaveCSS('cursor', 'pointer');
+	});
+
 	test(`neutral previews have a visible tint on hover and focus in ${colorScheme} mode`, async ({
 		page,
 	}) => {

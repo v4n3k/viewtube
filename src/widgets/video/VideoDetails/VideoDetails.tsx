@@ -1,6 +1,9 @@
+'use client';
+
 import type { Video } from '@/entities/video/model';
+import { getVideoAccentProps } from '@/entities/video/ui/videoAccent';
 import { ExpandableText, RelativeTime } from '@/shared/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, startTransition, useState } from 'react';
 import styles from './VideoDetails.module.css';
 
 interface VideoDetailsProps {
@@ -14,7 +17,14 @@ export const VideoDetails = ({
 	channelOverview,
 	videoActions,
 }: VideoDetailsProps) => {
-	const { title, description, views, createdAt } = video;
+	const { title, description, views, createdAt, accentColor } = video;
+	const [isExpanded, setIsExpanded] = useState(false);
+	const [hasOverflow, setHasOverflow] = useState(false);
+	const canExpand = hasOverflow && !isExpanded;
+
+	const expandDescription = () => {
+		startTransition(() => setIsExpanded(true));
+	};
 
 	return (
 		<div className={styles.videoDetails} data-video-details>
@@ -24,14 +34,23 @@ export const VideoDetails = ({
 				<div className={styles.actionsContainer}>{videoActions}</div>
 			</div>
 			<section
-				className={styles.descriptionWrapper}
+				{...getVideoAccentProps(styles.descriptionWrapper, accentColor)}
 				aria-label='Video description'
+				data-expandable={canExpand}
+				onClick={canExpand ? expandDescription : undefined}
 			>
 				<div className={styles.viewsAndDate}>
 					<span>{views} views</span>
 					<RelativeTime date={createdAt} />
 				</div>
-				<ExpandableText maxLines={2}>{description}</ExpandableText>
+				<ExpandableText
+					maxLines={2}
+					isExpanded={isExpanded}
+					onExpandedChange={setIsExpanded}
+					onOverflowChange={setHasOverflow}
+				>
+					{description}
+				</ExpandableText>
 			</section>
 		</div>
 	);
