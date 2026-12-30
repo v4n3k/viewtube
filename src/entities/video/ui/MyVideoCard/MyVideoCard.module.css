@@ -86,33 +86,40 @@
 	gap: var(--spacing-sm);
 	margin: auto 0;
 }
+
 .actions,
 .visibility {
 	position: relative;
 	z-index: 2;
 	cursor: default;
 }
+
 @media (max-width: 1250px) {
 	.myVideoCard {
 		flex-wrap: wrap;
 		gap: 12px;
 	}
+
 	.titleAndDescription {
 		overflow-wrap: anywhere;
 	}
+
 	.stats {
 		flex-wrap: wrap;
 		width: 100%;
 	}
+
 	.actions,
 	.visibility {
 		flex-direction: row;
 		margin: 0;
 		flex-wrap: wrap;
 	}
+
 	.actions > :is(button, a) {
 		width: auto;
 	}
+
 	.previewContainer {
 		max-width: 100%;
 	}

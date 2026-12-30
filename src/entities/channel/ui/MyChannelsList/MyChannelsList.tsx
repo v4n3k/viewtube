@@ -9,6 +9,7 @@ interface MyChannelsListProps {
 	onSelect: (channelId: number) => void;
 	onDelete: (channelId: number) => void;
 }
+
 export function MyChannelsList({
 	selectedChannelId,
 	channels,
