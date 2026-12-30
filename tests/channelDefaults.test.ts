@@ -22,6 +22,28 @@ describe('channel names', () => {
 	});
 });
 
+describe('channel creation', () => {
+	it('defaults to an empty description and no images', () => {
+		expect(createChannelFormSchema.parse({ name: ' Studio ' })).toEqual({
+			name: 'Studio',
+			description: '',
+			avatarFile: null,
+			bannerFile: null,
+		});
+	});
+
+	it('validates optional fields when supplied', () => {
+		const { description, avatarFile, bannerFile } =
+			createChannelFormSchema.shape;
+		expect(description.parse('  ')).toBe('');
+		expect(description.safeParse('x'.repeat(1001)).success).toBe(false);
+		const invalid = new File(['text'], 'file.txt', { type: 'text/plain' });
+		for (const field of [avatarFile, bannerFile]) {
+			expect(field.safeParse(invalid).success).toBe(false);
+		}
+	});
+});
+
 describe('channel avatar', () => {
 	it.each([
 		['_alex', 'A'],

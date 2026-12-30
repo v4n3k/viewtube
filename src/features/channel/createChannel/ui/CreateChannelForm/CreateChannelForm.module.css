@@ -25,13 +25,14 @@
 
 .inputsContainer {
 	display: flex;
+	align-items: flex-start;
 	gap: var(--spacing-md);
 }
 
-.avatarUploadInput {
-	min-width: 140px;
+.inputsContainer .avatarUploadInput {
+	flex-shrink: 0;
 	max-width: 200px;
-	width: 100%;
+	height: auto;
 }
 
 .textInputsContainer {
@@ -39,6 +40,7 @@
 	flex-direction: column;
 	gap: var(--spacing-md);
 	width: 100%;
+	min-width: 0;
 }
 
 .buttonsContainer {
@@ -50,6 +52,10 @@
 @media (max-width: 600px) {
 	.inputsContainer {
 		flex-direction: column;
+		align-items: center;
+	}
+	.inputsContainer .avatarUploadInput {
+		max-width: 160px;
 	}
 	.bannerContainer {
 		min-height: 110px;

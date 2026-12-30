@@ -5,7 +5,7 @@ import type { ZodType } from 'zod';
 
 export function useMediaForm<T extends Record<string, string | File | null>>(
 	initial: T,
-	schema: ZodType<Record<string, string | File>>,
+	schema: ZodType<T>,
 	submit: (form: FormData) => void,
 	pending: boolean,
 ) {
@@ -33,7 +33,7 @@ export function useMediaForm<T extends Record<string, string | File | null>>(
 		setErrors({});
 		const body = new FormData();
 		for (const [name, value] of Object.entries(result.data))
-			body.append(name, value);
+			if (value !== null) body.append(name, value);
 		submit(body);
 	}
 	return { form, errors, update, handleSubmit, resetForm };

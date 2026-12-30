@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const DESCRIPTION_MAX_LENGTH = 1000;
+
 export const imageFileSchema = z
 	.file({ error: 'Image is required' })
 	.mime(
@@ -7,8 +9,14 @@ export const imageFileSchema = z
 		'Invalid image format',
 	)
 	.max(15 * 1024 * 1024, 'Image must be up to 15 MB');
-export const descriptionSchema = z
+export const optionalDescriptionSchema = z
 	.string()
 	.trim()
-	.min(1, 'Description is required')
-	.max(1000, 'Description must be at most 1000 characters');
+	.max(
+		DESCRIPTION_MAX_LENGTH,
+		`Description must be at most ${DESCRIPTION_MAX_LENGTH} characters`,
+	);
+export const descriptionSchema = optionalDescriptionSchema.min(
+	1,
+	'Description is required',
+);

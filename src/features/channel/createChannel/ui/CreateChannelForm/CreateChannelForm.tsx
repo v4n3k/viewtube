@@ -1,19 +1,15 @@
 'use client';
 
+import { ACCOUNT_NAME_MAX_LENGTH } from '@/shared/lib/forms/accountName';
+import { DESCRIPTION_MAX_LENGTH } from '@/shared/lib/forms/media';
 import { useMediaForm } from '@/shared/lib/forms/useMediaForm';
 import { Button, ImageUploadInput, TextArea, TextField } from '@/shared/ui';
+import type { z } from 'zod';
 
 import { createChannelFormSchema, useCreateChannel } from '../../model';
 import styles from './CreateChannelForm.module.css';
 
-type FormState = {
-	name: string;
-	description: string;
-	avatarFile: File | null;
-	bannerFile: File | null;
-};
-
-const initialFormState: FormState = {
+const initialFormState: z.infer<typeof createChannelFormSchema> = {
 	name: '',
 	description: '',
 	avatarFile: null,
@@ -34,11 +30,10 @@ export const CreateChannelForm = () => {
 	return (
 		<section className={styles.formContainer}>
 			<h2 className={styles.title}>Create channel</h2>
-			<form className={styles.form} onSubmit={handleSubmit}>
+			<form className={styles.form} onSubmit={handleSubmit} noValidate>
 				<div className={styles.bannerContainer}>
 					<ImageUploadInput
 						disabled={isPending}
-						className={styles.bannerUploadInput}
 						initialImage={bannerFile}
 						placeholder='Upload banner'
 						onImageSelect={value => update('bannerFile', value)}
@@ -59,17 +54,25 @@ export const CreateChannelForm = () => {
 					<div className={styles.textInputsContainer}>
 						<TextField
 							disabled={isPending}
-							type='text'
+							label='Channel name'
+							required
+							counter={{
+								current: [...name.trim()].length,
+								max: ACCOUNT_NAME_MAX_LENGTH,
+							}}
 							value={name}
 							onChange={event => update('name', event.target.value)}
-							placeholder='Title'
 							errorMessage={errors.name}
 						/>
 						<TextArea
 							disabled={isPending}
+							label='Description'
+							counter={{
+								current: description.trim().length,
+								max: DESCRIPTION_MAX_LENGTH,
+							}}
 							value={description}
 							onChange={event => update('description', event.target.value)}
-							placeholder='Description'
 							errorMessage={errors.description}
 						/>
 					</div>
