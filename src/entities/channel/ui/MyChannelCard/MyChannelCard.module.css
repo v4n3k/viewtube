@@ -43,6 +43,7 @@
 
 .cardLink:hover {
 	color: var(--color-secondary);
+	transition: 0.3s ease-in-out;
 }
 
 .cardLink:focus-visible {
