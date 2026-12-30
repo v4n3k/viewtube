@@ -17,6 +17,7 @@ interface MyChannelCardProps {
 	channel: Channel;
 	isSelected: boolean;
 	isSelecting: boolean;
+	showActions: boolean;
 	onSelect: (channelId: number) => void;
 	onDelete: (channelId: number) => void;
 }
@@ -25,6 +26,7 @@ export const MyChannelCard = ({
 	channel,
 	isSelected,
 	isSelecting,
+	showActions,
 	onSelect,
 	onDelete,
 }: MyChannelCardProps) => {
@@ -82,27 +84,29 @@ export const MyChannelCard = ({
 
 				{description && <p className={styles.description}>{description}</p>}
 
-				<div className={styles.actions}>
-					<Button
-						className={styles.actionButton}
-						variant={isSelected ? 'success' : 'primary'}
-						onClick={handleSelect}
-						disabled={isSelecting || isSelected}
-					>
-						<FaCheck className={styles.buttonIcon} />
-						{isSelected ? 'Selected' : 'Select'}
-					</Button>
+				{showActions && (
+					<div className={styles.actions}>
+						<Button
+							className={styles.actionButton}
+							variant={isSelected ? 'success' : 'primary'}
+							onClick={handleSelect}
+							disabled={isSelecting || isSelected}
+						>
+							<FaCheck className={styles.buttonIcon} />
+							{isSelected ? 'Selected' : 'Select'}
+						</Button>
 
-					<Button
-						background='outlined'
-						variant='danger'
-						onClick={handleDelete}
-						className={styles.actionButton}
-					>
-						<TrashIcon className={styles.buttonIcon} />
-						Delete
-					</Button>
-				</div>
+						<Button
+							background='outlined'
+							variant='danger'
+							onClick={handleDelete}
+							className={styles.actionButton}
+						>
+							<TrashIcon className={styles.buttonIcon} />
+							Delete
+						</Button>
+					</div>
+				)}
 			</div>
 		</li>
 	);

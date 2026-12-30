@@ -28,6 +28,7 @@ export function MyChannelsList({
 					isSelecting={isSelecting}
 					isSelected={item.id === selectedChannelId}
 					onSelect={onSelect}
+					showActions={channels.length > 1}
 					onDelete={onDelete}
 				/>
 			)}
