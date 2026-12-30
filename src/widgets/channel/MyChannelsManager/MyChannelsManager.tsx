@@ -9,6 +9,7 @@ import { useGetMyChannels } from '@/features/channel/getMyChannels';
 import { useSelectChannel } from '@/features/channel/selectChannel';
 import { ButtonLink, ConfirmModal, ErrorState, Show } from '@/shared/ui';
 import { useState } from 'react';
+import { GoPlus } from 'react-icons/go';
 import styles from './MyChannelsManager.module.css';
 
 const MAX_CHANNELS_COUNT = 3;
@@ -63,7 +64,11 @@ export const MyChannelsManager = () => {
 				onDelete={handleDeleteClick}
 			/>
 			<Show when={myChannels.length < MAX_CHANNELS_COUNT}>
-				<ButtonLink href={PATH_GENERATORS.createChannel()}>
+				<ButtonLink
+					className={styles.createChannel}
+					href={PATH_GENERATORS.createChannel()}
+				>
+					<GoPlus size={28} aria-hidden />
 					Create new channel
 				</ButtonLink>
 			</Show>

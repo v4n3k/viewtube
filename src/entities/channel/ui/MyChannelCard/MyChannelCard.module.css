@@ -1,171 +1,176 @@
 .channelCard {
 	position: relative;
-	display: flex;
-	flex-direction: column;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-lg);
-	padding: var(--spacing-lg);
-	background: var(--color-background-card, var(--color-background));
-	transition: all var(--transition-speed-normal)
-		var(--transition-easing-default);
-	cursor: pointer;
+	display: grid;
+	grid-template-columns: auto max-content minmax(0, 1fr) auto;
+	grid-template-areas:
+		'avatar name name actions'
+		'avatar stats date actions'
+		'avatar about about actions';
+	align-items: center;
+	padding-block: var(--spacing-sm) var(--spacing-xl);
+	border-bottom: 1px solid var(--color-border);
+	font-size: var(--font-size-sm);
+	color: var(--color-secondary);
 }
 
-.channelCard:hover {
-	border-color: var(--color-border-hover);
-	transform: translateY(-2px);
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.channelCard.selected {
-	border-color: var(--color-border-hover);
-	background: var(--color-background-hover);
-}
-
-.content {
-	display: flex;
-	align-items: flex-start;
-	gap: var(--spacing-lg);
-}
-
-.main {
-	display: flex;
-	align-items: flex-start;
-	gap: var(--spacing-md);
-	flex: 0 1 auto;
-	min-width: 0;
-}
-
-.avatar {
-	width: 70px;
-	height: 70px;
-	flex-shrink: 0;
-}
-
-.details {
-	flex: 1;
-	min-width: 0;
+.channelCard .avatar {
+	grid-area: avatar;
+	width: 72px;
+	margin-right: var(--spacing-xl);
 }
 
 .name {
-	margin: 0 0 var(--spacing-xs);
+	grid-area: name;
+	align-self: end;
+	color: var(--color-text);
 	font-size: var(--font-size-xl);
 	font-weight: var(--font-weight-lg);
-	color: var(--color-text-primary, var(--color-text));
-	line-height: 1.2;
-	word-break: break-word;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
 }
 
-.stats {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: var(--spacing-xs);
-	margin: 0 0 var(--spacing-xs);
-	padding: 0;
-	font-size: var(--font-size-md);
-	color: var(--color-text-secondary, var(--color-secondary));
-	list-style: none;
-}
-
-.statItem {
-	display: flex;
-	align-items: center;
-	white-space: nowrap;
-}
-
-.statItem:not(:last-child)::after {
-	content: '•';
-	margin-left: var(--spacing-xs);
-	color: var(--color-text-secondary, var(--color-secondary));
-}
-
-.createdAt {
-	margin: 0 0 var(--spacing-sm);
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary, var(--color-secondary));
-}
-
-.description {
-	display: -webkit-box;
-	flex: 1;
-	font-size: var(--font-size-sm);
-	line-height: 1.5;
-	color: var(--color-text-secondary, var(--color-secondary));
-	word-break: break-word;
-	align-self: center;
-	padding: 0 var(--spacing-lg);
-	min-width: 180px;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 4;
-	line-clamp: 4;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.actions {
-	margin-left: auto;
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-sm);
-	flex-shrink: 0;
-}
-
-.actionButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--spacing-xs);
-	min-width: 110px;
-	min-height: 40px;
-	padding: var(--spacing-xs) var(--spacing-sm);
-	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-md);
-	transition: all var(--transition-speed-fast) var(--transition-easing-default);
-}
-
-.buttonIcon {
-	font-size: 1rem;
-	flex-shrink: 0;
-}
-
-.buttonText {
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.actions {
-	position: relative;
-	z-index: 2;
-	cursor: default;
-}
 .cardLink {
 	color: inherit;
 	text-decoration: none;
 }
+
 .cardLink::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	z-index: 1;
-	border-radius: var(--border-radius-sm);
-}
-.cardLink:focus-visible::after {
-	outline: 2px solid currentColor;
 }
 
-@media (max-width: 1000px) {
-	.content,
-	.actions {
-		flex-wrap: wrap;
+.cardLink:hover {
+	color: var(--color-secondary);
+}
+
+.cardLink:focus-visible {
+	outline: none;
+}
+
+.cardLink:focus-visible::after {
+	outline: 2px solid currentColor;
+	outline-offset: var(--spacing-xs);
+}
+
+.stats {
+	grid-area: stats;
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--spacing-lg);
+	overflow: hidden;
+	margin-top: var(--spacing-xs);
+}
+
+/* Keep the separator in the gap so it disappears when the counts wrap. */
+.stats span + span::before {
+	content: '·';
+	position: absolute;
+	width: var(--spacing-lg);
+	transform: translateX(-100%);
+	text-align: center;
+}
+
+.createdAt::before {
+	content: '·';
+	margin-inline: var(--spacing-sm);
+}
+
+.createdAt {
+	grid-area: date;
+	margin-top: var(--spacing-xs);
+}
+
+.description {
+	grid-area: about;
+	align-self: start;
+	max-width: 70ch;
+	margin-top: var(--spacing-sm);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	grid-area: actions;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-md);
+	margin-left: var(--spacing-xl);
+}
+
+.selected,
+.actions .selectButton {
+	min-width: 96px;
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-lg);
+}
+
+.selected {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--spacing-xs);
+	color: var(--color-text);
+}
+
+.actions .deleteButton {
+	width: 40px;
+	padding: 0;
+}
+
+.actions .deleteButton:is(:hover, :focus-visible) {
+	color: var(--color-accent);
+}
+
+@container (max-width: 740px) {
+	.channelCard {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			'avatar name name'
+			'avatar stats stats'
+			'about about about'
+			'date date actions';
+		padding-block: var(--spacing-xs) var(--spacing-xl);
 	}
-	.actions {
-		flex-direction: row;
+
+	.channelCard .avatar {
+		width: 52px;
+		margin-right: var(--spacing-md);
 	}
-	.main {
-		max-width: 100%;
+
+	.name {
+		font-size: var(--font-size-lg);
 	}
+
+	.stats {
+		align-self: start;
+		margin-top: 0;
+	}
+
+	.createdAt,
+	.actions,
 	.description {
-		padding: 0;
+		margin-top: var(--spacing-md);
+	}
+
+	.createdAt::before {
+		content: none;
+	}
+
+	.actions {
+		margin-left: var(--spacing-sm);
+		gap: var(--spacing-xs);
+	}
+
+	.selected,
+	.actions .selectButton {
+		min-width: 84px;
 	}
 }

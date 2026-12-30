@@ -8,8 +8,7 @@ import {
 	ChannelLinkProvider,
 } from '@/shared/ui';
 import { TrashIcon } from '@/shared/ui/icons';
-import clsx from 'clsx';
-import { FaCheck } from 'react-icons/fa6';
+import { FiCheck } from 'react-icons/fi';
 import type { Channel } from '../../model';
 import styles from './MyChannelCard.module.css';
 
@@ -40,74 +39,70 @@ export const MyChannelCard = ({
 		createdAt,
 	} = channel;
 
-	const handleSelect = () => {
-		onSelect(id);
-	};
-
-	const handleDelete = () => {
-		onDelete(id);
-	};
-
 	return (
-		<li className={clsx(styles.channelCard, { [styles.selected]: isSelected })}>
-			<div className={styles.content}>
-				<div className={styles.main}>
-					<ChannelLinkProvider channelId={id}>
-						<ChannelAvatar
-							channelId={id}
-							channelName={name}
-							className={styles.avatar}
-							src={avatarUrl}
-						/>
-						<div className={styles.details}>
-							<h2 className={styles.name}>
-								<ChannelLink
-									variant='unstyled'
-									className={styles.cardLink}
-									prefetch={false}
-								>
-									{name}
-								</ChannelLink>
-							</h2>
-							<ul className={styles.stats}>
-								<li className={styles.statItem}>
-									{subscribersCount} subscribers
-								</li>
-								<li className={styles.statItem}>{videosCount} videos</li>
-							</ul>
-							<p className={styles.createdAt}>
-								Created at {formatDate(new Date(createdAt))}
-							</p>
-						</div>
-					</ChannelLinkProvider>
-				</div>
+		<li className={styles.channelCard}>
+			<ChannelLinkProvider channelId={id}>
+				<ChannelAvatar
+					channelId={id}
+					channelName={name}
+					className={styles.avatar}
+					src={avatarUrl}
+					size='xl'
+					aria-hidden
+				/>
+				<h3 className={styles.name}>
+					<ChannelLink
+						variant='unstyled'
+						className={styles.cardLink}
+						prefetch={false}
+					>
+						{name}
+					</ChannelLink>
+				</h3>
+			</ChannelLinkProvider>
 
-				{description && <p className={styles.description}>{description}</p>}
+			<p className={styles.stats}>
+				<span>
+					{subscribersCount.toLocaleString('en-US')}{' '}
+					{subscribersCount === 1 ? 'subscriber' : 'subscribers'}
+				</span>
+				<span>
+					{videosCount.toLocaleString('en-US')}{' '}
+					{videosCount === 1 ? 'video' : 'videos'}
+				</span>
+			</p>
+			{description && <p className={styles.description}>{description}</p>}
+			<p className={styles.createdAt}>Created {formatDate(createdAt)}</p>
 
-				{showActions && (
-					<div className={styles.actions}>
+			{showActions && (
+				<div className={styles.actions}>
+					{isSelected ? (
+						<span className={styles.selected}>
+							<FiCheck size={18} aria-hidden />
+							Selected
+						</span>
+					) : (
 						<Button
-							className={styles.actionButton}
-							variant={isSelected ? 'success' : 'primary'}
-							onClick={handleSelect}
-							disabled={isSelecting || isSelected}
-						>
-							<FaCheck className={styles.buttonIcon} />
-							{isSelected ? 'Selected' : 'Select'}
-						</Button>
-
-						<Button
+							className={styles.selectButton}
 							background='outlined'
-							variant='danger'
-							onClick={handleDelete}
-							className={styles.actionButton}
+							onClick={() => onSelect(id)}
+							disabled={isSelecting}
 						>
-							<TrashIcon className={styles.buttonIcon} />
-							Delete
+							Select
 						</Button>
-					</div>
-				)}
-			</div>
+					)}
+					<Button
+						background='transparent'
+						variant='secondary'
+						aria-label={`Delete ${name}`}
+						title='Delete channel'
+						onClick={() => onDelete(id)}
+						className={styles.deleteButton}
+					>
+						<TrashIcon size={18} aria-hidden />
+					</Button>
+				</div>
+			)}
 		</li>
 	);
 };
