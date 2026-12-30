@@ -3,12 +3,10 @@
 import { useSession } from '@/entities/session';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { ConfirmModal } from '@/shared/ui';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export function useRequireChannel() {
 	const { isAuth, channelId } = useSession();
-	const router = useRouter();
 	const [isOpen, setIsOpen] = useState(false);
 	const action = isAuth ? 'Create channel' : 'Sign in';
 
@@ -26,12 +24,9 @@ export function useRequireChannel() {
 				confirmButtonText={action}
 				confirmButtonVariant='primary'
 				onClose={() => setIsOpen(false)}
-				onConfirm={() => {
-					setIsOpen(false);
-					router.push(
-						isAuth ? PATH_GENERATORS.createChannel() : PATH_GENERATORS.signIn(),
-					);
-				}}
+				confirmHref={
+					isAuth ? PATH_GENERATORS.createChannel() : PATH_GENERATORS.signIn()
+				}
 			/>
 		),
 	};

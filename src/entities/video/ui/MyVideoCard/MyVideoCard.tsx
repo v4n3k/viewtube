@@ -3,9 +3,8 @@
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { formatDate } from '@/shared/lib/format';
 import { formatViews } from '@/entities/video/lib';
-import { Button, Toggle } from '@/shared/ui';
+import { Button, ButtonLink, Toggle } from '@/shared/ui';
 import { EditIcon, TrashIcon } from '@/shared/ui/icons';
-import { useRouter } from 'next/navigation';
 import { memo } from 'react';
 import type {
 	VideoActionHandler,
@@ -18,7 +17,6 @@ import styles from './MyVideoCard.module.css';
 interface MyVideoCardProps {
 	isUpdating: boolean;
 	video: MyVideoDTO;
-	onEdit: VideoActionHandler;
 	onDelete: VideoActionHandler;
 	onToggleVisibility: VisibilityHandler;
 }
@@ -26,12 +24,9 @@ interface MyVideoCardProps {
 export const MyVideoCard = memo(function MyVideoCard({
 	isUpdating,
 	video,
-	onEdit,
 	onDelete,
 	onToggleVisibility,
 }: MyVideoCardProps) {
-	const router = useRouter();
-
 	const {
 		id,
 		title,
@@ -42,20 +37,12 @@ export const MyVideoCard = memo(function MyVideoCard({
 		visibility,
 	} = video;
 
-	const handleEditClick = () => {
-		onEdit(id);
-	};
-
 	const handleDeleteClick = () => {
 		onDelete(id);
 	};
 
 	const handleVisibilityToggle = (checked: boolean) => {
 		onToggleVisibility(id, checked ? 'public' : 'private');
-	};
-
-	const handleStatsClick = () => {
-		router.push(PATH_GENERATORS.videoStats(id));
 	};
 
 	return (
@@ -86,13 +73,17 @@ export const MyVideoCard = memo(function MyVideoCard({
 					onChange={handleVisibilityToggle}
 					label='Public'
 				/>
-				<Button onClick={handleStatsClick}>Stats</Button>
+				<ButtonLink href={PATH_GENERATORS.videoStats(id)}>Stats</ButtonLink>
 			</div>
 
 			<div className={styles.actions}>
-				<Button variant='primary' fullWidth onClick={handleEditClick}>
+				<ButtonLink
+					variant='primary'
+					fullWidth
+					href={PATH_GENERATORS.editVideo(id)}
+				>
 					Edit <EditIcon />
-				</Button>
+				</ButtonLink>
 				<Button
 					background='outlined'
 					variant='danger'

@@ -7,14 +7,12 @@ import { useGetMyVideos } from '../../model';
 
 interface MyVideosListProps {
 	isUpdating: boolean;
-	onEdit: VideoActionHandler;
 	onDelete: VideoActionHandler;
 	onToggleVisibility: VisibilityHandler;
 }
 
 export const MyVideosList = ({
 	isUpdating,
-	onEdit,
 	onToggleVisibility,
 	onDelete,
 }: MyVideosListProps) => {
@@ -53,7 +51,6 @@ export const MyVideosList = ({
 						isUpdating={isUpdating}
 						video={item}
 						onDelete={onDelete}
-						onEdit={onEdit}
 						onToggleVisibility={onToggleVisibility}
 					/>
 				)}

@@ -136,10 +136,7 @@ test('guest can sign in from a channel subscription prompt', async ({
 	await mockApi(page);
 	await page.goto('/channels/2');
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
-	await page
-		.getByRole('dialog')
-		.getByRole('button', { name: 'Sign in' })
-		.click();
+	await page.getByRole('dialog').getByRole('link', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/auth\/sign-in$/);
 });
 
@@ -151,7 +148,7 @@ test('viewer without a channel can create one from video actions', async ({
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await page
 		.getByRole('dialog')
-		.getByRole('button', { name: 'Create channel' })
+		.getByRole('link', { name: 'Create channel' })
 		.click();
 	await expect(page).toHaveURL(/\/create-channel$/);
 });
@@ -579,13 +576,13 @@ for (const [viewer, action] of [
 	}) => {
 		const { toggle } = await openAmbientVideo(page, 'no-preference', viewer);
 		const header = page.getByRole('banner');
-		const button = header.getByRole('button', { name: action });
+		const actionLink = header.getByRole('link', { name: action });
 		const logo = header.getByRole('link', { name: 'ViewTube' });
 		const signOut = header.getByRole('button', { name: 'Sign out' });
 		const avatar = header
 			.getByRole('link', { name: 'Your channel' })
 			.locator('img');
-		await expect(button).toHaveCSS(
+		await expect(actionLink).toHaveCSS(
 			'background-color',
 			'rgba(255, 255, 255, 0.1)',
 		);
@@ -603,7 +600,7 @@ for (const [viewer, action] of [
 			await expect(avatar).toHaveCSS('outline-width', '1px');
 		}
 		for (const control of [
-			button,
+			actionLink,
 			header.getByRole('button', { name: 'Toggle sidebar' }),
 		]) {
 			await control.hover();
@@ -613,7 +610,7 @@ for (const [viewer, action] of [
 			);
 		}
 		await toggle.click();
-		await expect(button).toHaveCSS('background-color', 'rgb(33, 33, 33)');
+		await expect(actionLink).toHaveCSS('background-color', 'rgb(33, 33, 33)');
 		await expect(logo).toHaveCSS('color', 'rgb(170, 170, 170)');
 		await expect(logo).toHaveCSS('font-weight', '400');
 		if (viewer !== null)

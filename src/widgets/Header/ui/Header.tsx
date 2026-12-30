@@ -5,8 +5,8 @@ import { useSession } from '@/entities/session';
 import { useSignOut } from '@/features/auth/signOut/useSignOut';
 import { useGetChannel } from '@/features/channel/getChannel';
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { Avatar, Button, Link, Show } from '@/shared/ui';
-import { usePathname, useRouter } from 'next/navigation';
+import { Avatar, Button, ButtonLink, Link, Show } from '@/shared/ui';
+import { usePathname } from 'next/navigation';
 import { GoPlus } from 'react-icons/go';
 import {
 	TbLayoutSidebarLeftCollapse,
@@ -22,24 +22,11 @@ interface HeaderProps {
 
 export const Header = ({ isSidebarExpanded, onToggleSidebar }: HeaderProps) => {
 	const signOut = useSignOut();
-	const router = useRouter();
 	const pathname = usePathname();
 	const viewer = useSession();
 	const { channelId, isAuth, isPending, isError } = viewer;
 
 	const { data: channel } = useGetChannel(channelId, viewer);
-
-	const handleUploadVideoClick = () => {
-		router.push(PATH_GENERATORS.upload());
-	};
-
-	const handleCreateChannelClick = () => {
-		router.push(PATH_GENERATORS.createChannel());
-	};
-
-	const handleSignInClick = () => {
-		router.push(PATH_GENERATORS.signIn());
-	};
 
 	return (
 		<header className={styles.header}>
@@ -72,10 +59,13 @@ export const Header = ({ isSidebarExpanded, onToggleSidebar }: HeaderProps) => {
 			<div className={styles.right}>
 				{channelId && (
 					<>
-						<Button onClick={handleUploadVideoClick}>
+						<ButtonLink
+							className={styles.actionLink}
+							href={PATH_GENERATORS.upload()}
+						>
 							<GoPlus size={28} />
 							Upload video
-						</Button>
+						</ButtonLink>
 						<Link
 							className={styles.avatarLink}
 							aria-label='Your channel'
@@ -91,13 +81,21 @@ export const Header = ({ isSidebarExpanded, onToggleSidebar }: HeaderProps) => {
 					</>
 				)}
 				<Show when={!channelId && isAuth}>
-					<Button onClick={handleCreateChannelClick}>
+					<ButtonLink
+						className={styles.actionLink}
+						href={PATH_GENERATORS.createChannel()}
+					>
 						<GoPlus size={28} />
 						Create channel
-					</Button>
+					</ButtonLink>
 				</Show>
 				<Show when={!isPending && !isError && !isAuth}>
-					<Button onClick={handleSignInClick}>Sign in</Button>
+					<ButtonLink
+						className={styles.actionLink}
+						href={PATH_GENERATORS.signIn()}
+					>
+						Sign in
+					</ButtonLink>
 				</Show>
 				<Show when={isAuth}>
 					<Button

@@ -110,7 +110,7 @@
 		margin: 0;
 		flex-wrap: wrap;
 	}
-	.actions > button {
+	.actions > :is(button, a) {
 		width: auto;
 	}
 	.previewContainer {

@@ -7,8 +7,7 @@ import { MyChannelsList } from '@/entities/channel/ui';
 import { useDeleteChannel } from '@/features/channel/deleteChannel';
 import { useGetMyChannels } from '@/features/channel/getMyChannels';
 import { useSelectChannel } from '@/features/channel/selectChannel';
-import { Button, ConfirmModal, ErrorState, Show } from '@/shared/ui';
-import { useRouter } from 'next/navigation';
+import { ButtonLink, ConfirmModal, ErrorState, Show } from '@/shared/ui';
 import { useState } from 'react';
 import styles from './MyChannelsManager.module.css';
 
@@ -21,7 +20,6 @@ export const MyChannelsManager = () => {
 	);
 
 	const { channelId } = useSession();
-	const router = useRouter();
 
 	const { data: myChannels, isError, isFetching, refetch } = useGetMyChannels();
 	const { deleteChannel } = useDeleteChannel();
@@ -38,10 +36,6 @@ export const MyChannelsManager = () => {
 			setIsModalOpen(false);
 			setChannelIdToDelete(null);
 		}
-	};
-
-	const handleCreate = () => {
-		router.push(PATH_GENERATORS.createChannel());
 	};
 
 	const handleCancelDelete = () => {
@@ -69,7 +63,9 @@ export const MyChannelsManager = () => {
 				onDelete={handleDeleteClick}
 			/>
 			<Show when={myChannels.length < MAX_CHANNELS_COUNT}>
-				<Button onClick={handleCreate}>Create new channel</Button>
+				<ButtonLink href={PATH_GENERATORS.createChannel()}>
+					Create new channel
+				</ButtonLink>
 			</Show>
 
 			<ConfirmModal

@@ -12,7 +12,7 @@ import { errors, loadError } from '@/shared/lib/errors';
 import { useConsumeTransitionImage } from '@/shared/lib/transitionImage';
 import {
 	Avatar,
-	Button,
+	ButtonLink,
 	CircularLoader,
 	Divider,
 	ErrorState,
@@ -20,7 +20,6 @@ import {
 	Show,
 } from '@/shared/ui';
 import { EditIcon, SwitchIcon } from '@/shared/ui/icons';
-import { useRouter } from 'next/navigation';
 import { ViewTransition } from 'react';
 import styles from './ChannelHeader.module.css';
 
@@ -94,7 +93,6 @@ function ChannelInfo({
 	channel: ChannelDetailsDTO;
 	viewerChannelId: number | null;
 }) {
-	const router = useRouter();
 	const {
 		id: channelId,
 		name,
@@ -106,14 +104,6 @@ function ChannelInfo({
 
 	const isOwner = channelId === viewerChannelId;
 	const { onRequestChannel, channelRequiredModal } = useRequireChannel();
-
-	const handleEditClick = () => {
-		router.push(PATH_GENERATORS.editChannel(channelId));
-	};
-
-	const handleSwitchClick = () => {
-		router.push(PATH_GENERATORS.myChannels());
-	};
 
 	return (
 		<div className={styles.info}>
@@ -136,18 +126,18 @@ function ChannelInfo({
 
 			<Show when={isOwner}>
 				<div className={styles.channelActions}>
-					<Button onClick={handleSwitchClick}>
+					<ButtonLink href={PATH_GENERATORS.myChannels()}>
 						<SwitchIcon size={ICON_SIZE} />
 						Switch Channel
-					</Button>
-					<Button
+					</ButtonLink>
+					<ButtonLink
 						background='outlined'
 						variant='secondary'
-						onClick={handleEditClick}
+						href={PATH_GENERATORS.editChannel(channelId)}
 					>
 						<EditIcon size={ICON_SIZE} />
 						Edit Channel
-					</Button>
+					</ButtonLink>
 				</div>
 			</Show>
 		</div>
