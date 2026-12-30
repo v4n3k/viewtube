@@ -10,11 +10,14 @@ import {
 	type Ref,
 } from 'react';
 import { MediaImage } from '../MediaImage';
+import { channelPlaceholder } from './channelPlaceholder';
 import styles from './Avatar.module.css';
 
 interface AvatarProps extends Omit<ImageProps, 'alt' | 'src' | 'unoptimized'> {
 	ref?: Ref<HTMLImageElement>;
 	src: string | null;
+	channelId: number;
+	channelName?: string;
 	alt?: string;
 	size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 	shape?: 'circle' | 'square';
@@ -27,6 +30,8 @@ export const Avatar = ({
 	ref,
 	className,
 	src,
+	channelId,
+	channelName,
 	alt,
 	size = 'md',
 	shape = 'circle',
@@ -77,7 +82,7 @@ export const Avatar = ({
 				styles[shape],
 				className,
 			)}
-			src={src || '/avatar-placeholder.svg'}
+			src={src || channelPlaceholder(channelId, channelName)}
 			alt={alt || 'avatar'}
 			{...props}
 			unoptimized={original}

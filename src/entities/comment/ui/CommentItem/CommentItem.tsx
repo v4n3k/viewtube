@@ -24,6 +24,8 @@ export function CommentItem({
 				<ChannelLinkProvider channelId={channel.id}>
 					<ChannelLink aria-label={`Open channel ${channel.name}`}>
 						<ChannelAvatar
+							channelId={channel.id}
+							channelName={channel.name}
 							src={channel.avatarUrl}
 							alt={channel.name}
 							size='lg'

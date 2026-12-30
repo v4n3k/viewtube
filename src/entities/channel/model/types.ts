@@ -2,8 +2,8 @@ export interface ChannelDTO {
 	id: number;
 	name: string;
 	description: string;
-	avatarUrl: string;
-	bannerUrl: string;
+	avatarUrl: string | null;
+	bannerUrl: string | null;
 	subscribersCount: number;
 	videosCount: number;
 	createdAt: string;

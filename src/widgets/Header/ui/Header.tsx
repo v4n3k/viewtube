@@ -74,7 +74,9 @@ export const Header = ({ isSidebarExpanded, onToggleSidebar }: HeaderProps) => {
 						>
 							<Avatar
 								className={styles.avatar}
-								src={channel?.avatarUrl || ''}
+								src={channel?.avatarUrl ?? null}
+								channelId={channelId}
+								channelName={channel?.name}
 								size='lg'
 							/>
 						</Link>

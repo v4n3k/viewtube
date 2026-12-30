@@ -15,7 +15,7 @@ export interface VideoCardDTO extends VideoBase {
 	createdAt: string;
 	channelId: number;
 	channelName: string;
-	channelAvatar: string;
+	channelAvatar: string | null;
 }
 
 export interface MyVideoDTO extends VideoCardDTO {
@@ -33,7 +33,7 @@ export interface VideoDetailsDTO extends VideoBase {
 	channel: {
 		id: number;
 		name: string;
-		avatarUrl: string;
+		avatarUrl: string | null;
 		subscribersCount: number;
 		isSubscribed: boolean;
 	};

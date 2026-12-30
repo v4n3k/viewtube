@@ -14,6 +14,7 @@
 }
 
 .info {
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-md);
@@ -27,6 +28,7 @@
 }
 
 .name {
+	overflow-wrap: anywhere;
 	font-size: var(--font-size-2xl);
 	color: var(--color-text);
 	font-weight: var(--font-weight-lg);
@@ -44,26 +46,14 @@
 		max-width: 100%;
 		flex-wrap: wrap;
 	}
-	.name {
-		overflow-wrap: anywhere;
-	}
 	.stats {
 		flex-wrap: wrap;
 	}
 }
 
-.bannerSkeleton,
 .infoSkeleton {
 	border-radius: var(--border-radius-lg);
 	background: var(--color-button-background);
-}
-
-.bannerSkeleton {
-	width: 100%;
-	aspect-ratio: 10 / 1.7;
-}
-
-.infoSkeleton {
 	width: min(45%, 280px);
 	height: 32px;
 }

@@ -43,7 +43,12 @@ export const VideoCard = ({ video, withChannel }: VideoCardProps) => {
 								aria-label={`Open channel ${channelName}`}
 								prefetch={false}
 							>
-								<ChannelAvatar src={channelAvatar} size='lg' />
+								<ChannelAvatar
+									channelId={channelId}
+									channelName={channelName}
+									src={channelAvatar}
+									size='lg'
+								/>
 							</ChannelLink>
 						)}
 

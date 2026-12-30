@@ -1325,20 +1325,55 @@ test('registration sends parsed data once and signs in once', async ({
 }) => {
 	await mockApi(page);
 	const calls: string[] = [];
-	await page.route('**/api/auth/sign_*', route => {
+	const session = { userId: 1, login: 'alice', channelId: 2 };
+	await page.route('**/api/auth/sign_*', async route => {
 		calls.push(route.request().url().split('/').pop()!);
 		expect(route.request().postDataJSON().login).toBe('alice');
 		expect(route.request().postDataJSON()).not.toHaveProperty('email');
-		return route.fulfill({
-			json: { userId: 1, login: 'alice', channelId: null },
-		});
+		if (route.request().url().endsWith('/sign_up'))
+			return route.fulfill({ status: 201, json: { message: 'Created' } });
+		await page.context().addCookies([
+			{
+				name: 'authToken',
+				value: 'fixture-2',
+				url: new URL(page.url()).origin,
+				httpOnly: true,
+			},
+		]);
+		await page.route('**/api/auth/check_token', route =>
+			route.fulfill({ json: session }),
+		);
+		return route.fulfill({ json: session });
 	});
+	await page.route('**/api/channels/2', route =>
+		route.fulfill({
+			json: {
+				...channel,
+				name: session.login,
+				avatarUrl: null,
+				bannerUrl: null,
+				description: '',
+			},
+		}),
+	);
 	await page.goto('/auth/sign-up');
-	await page.getByLabel('Login').fill('   alice ');
+	const login = page.getByLabel('Login', { exact: true });
+	await expect(login).toHaveAttribute('placeholder', 'Choose a login');
+	await login.fill('a'.repeat(51));
 	await page.getByLabel('Password', { exact: true }).fill('example123');
 	await page.getByLabel('Confirm Password').fill('example123');
-	await page.getByRole('button', { name: 'Sign Up' }).click();
+	const submit = page.getByRole('button', { name: 'Sign Up' });
+	await submit.click();
+	await expect(
+		page.getByText('Login must be at most 50 characters'),
+	).toBeVisible();
+	expect(calls).toEqual([]);
+	await login.fill('   alice ');
+	await submit.click();
 	await expect(page).toHaveURL('http://127.0.0.1:3317/');
+	await expect(
+		page.getByRole('link', { name: 'Your channel' }),
+	).toHaveAttribute('href', '/channels/2');
 	expect(calls).toEqual(['sign_up', 'sign_in']);
 });
 
@@ -1399,10 +1434,14 @@ test('a confirmed expired session redirects even if the cached session was valid
 	await expect(page).toHaveURL(/\/auth\/sign-in$/);
 });
 
-test('missing avatar keeps a visible channel link', async ({ page }) => {
+test('missing avatar keeps a visible channel link for a symbols-only name', async ({
+	page,
+}) => {
 	await mockApi(page, 6);
 	await page.route('**/api/channels/6', route =>
-		route.fulfill({ json: { ...channel, id: 6, avatarUrl: null } }),
+		route.fulfill({
+			json: { ...channel, id: 6, name: '___', avatarUrl: null },
+		}),
 	);
 	await page.goto('/channels/6');
 	const avatar = page

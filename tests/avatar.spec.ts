@@ -1,7 +1,38 @@
 import { expect, test } from '@playwright/test';
-import { mockApi } from './watchFixtures';
+import { channel, mockApi } from './watchFixtures';
 
 test.use({ deviceScaleFactor: 2 });
+
+test('a default channel shows the same initial in both headers and no banner space', async ({
+	page,
+}) => {
+	await mockApi(page, channel.id);
+	const name = '🚀_ёлка';
+	await page.route('**/api/channels/2', route =>
+		route.fulfill({
+			json: {
+				...channel,
+				name,
+				description: '',
+				avatarUrl: null,
+				bannerUrl: null,
+			},
+		}),
+	);
+	await page.goto('/channels/2');
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+	const header = page.locator('main header');
+	await expect(page.getByAltText('Channel banner')).toHaveCount(0);
+	const avatar = header.locator('img');
+	await expect(avatar).toHaveAttribute('src', /^data:image\/svg\+xml/);
+	const src = (await avatar.getAttribute('src'))!;
+	expect(decodeURIComponent(src)).toContain('>Ё</text>');
+	await expect(
+		page.getByRole('link', { name: 'Your channel' }).locator('img'),
+	).toHaveAttribute('src', src);
+	await avatar.evaluate(img => (img as HTMLImageElement).decode());
+	expect((await avatar.boundingBox())!.y).toBe((await header.boundingBox())!.y);
+});
 
 for (const failure of ['timeout', 'error']) {
 	test(`home avatar uses the original after a thumbnail ${failure}`, async ({

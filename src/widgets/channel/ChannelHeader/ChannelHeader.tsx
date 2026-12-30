@@ -25,14 +25,6 @@ import styles from './ChannelHeader.module.css';
 
 const ICON_SIZE = 16;
 
-function ChannelHeaderAvatar({ src, name }: { src?: string; name?: string }) {
-	return (
-		<ViewTransition {...avatarTransition(name)}>
-			<Avatar size='2xl' src={src ?? null} loading='eager' />
-		</ViewTransition>
-	);
-}
-
 function ChannelHeaderError({
 	failure,
 	refetch,
@@ -64,16 +56,17 @@ export function ChannelHeader({ channelId }: { channelId: number }) {
 	return (
 		<>
 			<header className={styles.container} aria-busy={!channel}>
-				{channel ? (
-					<ChannelBanner url={channel.bannerUrl} />
-				) : (
-					<div className={styles.bannerSkeleton} />
-				)}
+				{channel?.bannerUrl && <ChannelBanner url={channel.bannerUrl} />}
 				<div className={styles.channelInfo}>
-					<ChannelHeaderAvatar
-						src={channel ? channel.avatarUrl : avatar?.src}
-						name={avatar?.name}
-					/>
+					<ViewTransition {...avatarTransition(avatar?.name)}>
+						<Avatar
+							channelId={channelId}
+							channelName={channel?.name}
+							src={channel ? channel.avatarUrl : (avatar?.src ?? null)}
+							size='2xl'
+							loading='eager'
+						/>
+					</ViewTransition>
 					{channel ? (
 						<ChannelInfo channel={channel} viewerChannelId={viewer.channelId} />
 					) : (
@@ -113,7 +106,9 @@ function ChannelInfo({
 				<span>•</span>
 				<span>{videosCount} videos</span>
 			</div>
-			<ExpandableText maxLines={2}>{description}</ExpandableText>
+			{description && (
+				<ExpandableText maxLines={2}>{description}</ExpandableText>
+			)}
 
 			{channelRequiredModal}
 			<Show when={!isOwner}>

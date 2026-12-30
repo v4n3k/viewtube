@@ -51,7 +51,12 @@ export const MyChannelCard = ({
 			<div className={styles.content}>
 				<div className={styles.main}>
 					<ChannelLinkProvider channelId={id}>
-						<ChannelAvatar className={styles.avatar} src={avatarUrl} />
+						<ChannelAvatar
+							channelId={id}
+							channelName={name}
+							className={styles.avatar}
+							src={avatarUrl}
+						/>
 						<div className={styles.details}>
 							<h2 className={styles.name}>
 								<ChannelLink
@@ -75,7 +80,7 @@ export const MyChannelCard = ({
 					</ChannelLinkProvider>
 				</div>
 
-				<p className={styles.description}>{description}</p>
+				{description && <p className={styles.description}>{description}</p>}
 
 				<div className={styles.actions}>
 					<Button

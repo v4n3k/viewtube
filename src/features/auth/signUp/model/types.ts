@@ -1,8 +1,9 @@
+import { accountNameSchema } from '@/shared/lib/forms/accountName';
 import { z } from 'zod';
 
 export const signUpSchema = z
 	.object({
-		login: z.string().trim().min(1, 'Login is required').max(255),
+		login: accountNameSchema('Login'),
 		email: z.preprocess(
 			val => (val === '' ? undefined : val),
 			z.email('Invalid email address').optional(),
