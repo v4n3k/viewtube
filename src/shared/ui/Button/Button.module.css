@@ -12,6 +12,7 @@
 	user-select: none;
 	position: relative;
 	overflow: hidden;
+	line-height: normal;
 	text-decoration: none;
 	white-space: nowrap;
 	font-weight: var(--font-weight-lg);

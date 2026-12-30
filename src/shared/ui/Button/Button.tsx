@@ -1,38 +1,37 @@
 import clsx from 'clsx';
-import { ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { CircularLoader } from '../CircularLoader';
 import styles from './Button.module.css';
+import {
+	getButtonClassName,
+	type ButtonStyleProps,
+} from './getButtonClassName';
 
-interface ButtonProps extends ComponentProps<'button'> {
-	background?: 'filled' | 'transparent' | 'outlined';
-	variant?: 'primary' | 'secondary' | 'danger' | 'success';
-	fullWidth?: boolean;
+interface ButtonProps extends ComponentProps<'button'>, ButtonStyleProps {
 	isLoading?: boolean;
-	size?: 'sm' | 'md' | 'lg';
 }
 
 export const Button = ({
 	children,
 	className,
 	disabled,
-	background = 'filled',
-	variant = 'primary',
-	fullWidth = false,
+	background,
+	variant,
+	fullWidth,
 	isLoading = false,
-	size = 'md',
+	size,
 	...props
 }: ButtonProps) => {
 	return (
 		<button
-			className={clsx(
-				styles.button,
-				styles[background],
-				styles[variant],
-				styles[size],
-				{ [styles.disabled]: disabled || isLoading },
-				{ [styles.fullWidth]: fullWidth },
+			className={getButtonClassName({
+				background,
+				variant,
+				size,
+				fullWidth,
 				className,
-			)}
+				disabled: disabled || isLoading,
+			})}
 			disabled={disabled || isLoading}
 			{...props}
 		>

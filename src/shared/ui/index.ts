@@ -1,6 +1,6 @@
 export { Avatar } from './Avatar';
 export { ChannelAvatar, ChannelLink, ChannelLinkProvider } from './ChannelLink';
-export { Button } from './Button';
+export { Button, ButtonLink } from './Button';
 export { CircularLoader } from './CircularLoader';
 export { ConfirmModal } from './ConfirmModal';
 export { DataList } from './DataList';
