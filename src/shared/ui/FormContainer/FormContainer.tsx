@@ -11,6 +11,7 @@ export interface FormFieldConfig<T> {
 	placeholder?: string;
 	type?: string;
 	label?: string;
+	required?: boolean;
 }
 
 type FieldErrors<T> = Partial<Record<keyof T, string | undefined>>;
@@ -109,6 +110,7 @@ export const FormContainer = <T extends object>({
 						disabled={isPending}
 						key={String(field.key)}
 						label={field.label}
+						required={field.required}
 						value={String(form[field.key]) || ''}
 						onChange={e => handleFormChange(field.key, e)}
 						placeholder={field.placeholder}

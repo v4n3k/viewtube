@@ -1,0 +1,27 @@
+.row {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: var(--spacing-sm);
+	color: var(--color-secondary);
+}
+
+.label {
+	font-size: var(--font-size-md);
+	font-weight: var(--font-weight-md);
+}
+
+.required {
+	margin-left: var(--spacing-xs);
+}
+
+.required,
+.counter[data-exceeded='true'] {
+	color: var(--color-accent);
+}
+
+.counter {
+	margin-left: auto;
+	font-size: var(--font-size-sm);
+	font-variant-numeric: tabular-nums;
+}

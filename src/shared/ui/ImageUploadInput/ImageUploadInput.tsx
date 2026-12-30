@@ -6,6 +6,7 @@ interface ImageUploadInputProps {
 	disabled?: boolean;
 	initialImage?: File | null;
 	placeholder?: string;
+	required?: boolean;
 	errorMessage?: string;
 	roundedFull?: boolean;
 	aspectRatio?: 'default' | 'square' | 'banner';
@@ -17,6 +18,7 @@ export const ImageUploadInput = ({
 	disabled,
 	initialImage,
 	placeholder,
+	required,
 	errorMessage,
 	roundedFull = false,
 	aspectRatio = 'default',
@@ -29,6 +31,7 @@ export const ImageUploadInput = ({
 			disabled={disabled}
 			initialFile={initialImage}
 			placeholder={placeholder}
+			required={required}
 			supportText='Supports JPG, PNG, GIF, WEBP'
 			showPreviewImage={true}
 			errorMessage={errorMessage}

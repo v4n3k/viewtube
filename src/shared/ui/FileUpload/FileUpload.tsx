@@ -1,7 +1,8 @@
 'use client';
 
 import clsx from 'clsx';
-import { ChangeEvent, useEffect, useRef } from 'react';
+import { type ChangeEvent, useEffect, useRef } from 'react';
+import { RequiredMark } from '../FieldLabel';
 import styles from './FileUpload.module.css';
 
 interface FileUploadProps {
@@ -12,6 +13,7 @@ interface FileUploadProps {
 	initialFile?: File | null;
 
 	placeholder?: string;
+	required?: boolean;
 	supportText?: string;
 	showPreviewImage?: boolean;
 	errorMessage?: string;
@@ -27,6 +29,7 @@ export const FileUpload = ({
 	initialFile = null,
 
 	placeholder = 'Upload file',
+	required,
 	supportText = 'Supported formats',
 	showPreviewImage = false,
 	errorMessage,
@@ -72,6 +75,7 @@ export const FileUpload = ({
 		<div className={clsx(styles.container, className)}>
 			<input
 				aria-label={placeholder}
+				aria-required={required}
 				type='file'
 				accept={accept}
 				onChange={handleFileChange}
@@ -110,13 +114,16 @@ export const FileUpload = ({
 					</div>
 				) : (
 					<div className={styles.placeholder}>
-						<p className={styles.placeholderText}>{placeholder}</p>
+						<p className={styles.placeholderText}>
+							{placeholder}
+							{required && <RequiredMark />}
+						</p>
 						<p className={styles.supportText}>{supportText}</p>
 					</div>
 				)}
 			</div>
 
-			{selectedFile && !roundedFull && (
+			{selectedFile && (
 				<button
 					type='button'
 					className={styles.removeButton}
