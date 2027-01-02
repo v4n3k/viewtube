@@ -9,11 +9,12 @@ test('a channel can be created with just a name', async ({ page }) => {
 	await page.goto('/create-channel');
 	const name = page.getByRole('textbox', { name: 'Channel name', exact: true });
 	await expect(name).toHaveAttribute('required', '');
-	await expect(page.locator('form label')).toHaveText([
+	const form = page.getByRole('main').locator('form');
+	await expect(form.locator('label')).toHaveText([
 		'Channel name*',
 		'Description',
 	]);
-	await expect(page.locator('form')).not.toContainText('(optional)');
+	await expect(form).not.toContainText('(optional)');
 	await expect(name).toHaveAccessibleDescription('0/50');
 	const create = page.getByRole('button', { name: 'Create', exact: true });
 	await create.click();
@@ -26,7 +27,7 @@ test('a channel can be created with just a name', async ({ page }) => {
 	).toBeVisible();
 	await name.fill('  🎬ёлка  ');
 	await expect(page.getByText('5/50')).toBeVisible();
-	await expect(page.locator('form img')).toHaveCount(0);
+	await expect(form.locator('img')).toHaveCount(0);
 
 	const submitted = page.waitForRequest('**/api/channels');
 	await create.click();
@@ -80,5 +81,5 @@ test('description counter follows validation and reset clears uploaded images', 
 	await expect(name).toHaveValue('');
 	await expect(name).toHaveAccessibleDescription('0/50');
 	await expect(description).toHaveAccessibleDescription('0/1000');
-	await expect(page.locator('form img')).toHaveCount(0);
+	await expect(page.locator('main form img')).toHaveCount(0);
 });
