@@ -17,6 +17,7 @@ export { Link } from './Link';
 export { MediaImage } from './MediaImage';
 export { Modal } from './Modal';
 export { RelativeTime } from './RelativeTime';
+export { Tabs } from './Tabs';
 export { TextArea } from './TextArea';
 export { TextField } from './TextField';
 export { TimeRangeChart } from './TimeRangeChart';
