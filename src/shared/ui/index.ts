@@ -5,6 +5,7 @@ export { CircularLoader } from './CircularLoader';
 export { ConfirmModal } from './ConfirmModal';
 export { DataList } from './DataList';
 export { Divider } from './Divider';
+export { DropdownMenu } from './DropdownMenu';
 export { ErrorState } from './ErrorState';
 export { ExpandableText } from './ExpandableText';
 export { FileUpload } from './FileUpload';

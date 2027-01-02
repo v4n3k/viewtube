@@ -7,6 +7,12 @@ export {
 export { BiLike as LikedVideosIcon } from 'react-icons/bi';
 export { FaPlus as PlusIcon } from 'react-icons/fa6';
 export {
+	FiBarChart2 as StatsIcon,
+	FiEye as ViewsIcon,
+	FiGlobe as PublicIcon,
+	FiLock as PrivateIcon,
+	FiMessageSquare as CommentsIcon,
+	FiMoreVertical as MoreIcon,
 	FiTrash as TrashIcon,
 	FiClock as WatchLaterIcon,
 } from 'react-icons/fi';

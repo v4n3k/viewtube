@@ -1,0 +1,79 @@
+.trigger {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border: none;
+	border-radius: var(--border-radius-circle);
+	background: transparent;
+	color: var(--color-text);
+	font-size: 22px;
+	cursor: pointer;
+	transition: background-color var(--transition-speed-fast);
+}
+
+.trigger:is(:hover, :focus-visible, :has(+ :popover-open)) {
+	background: var(--color-background-hover);
+}
+
+.menu {
+	position: fixed;
+	inset: auto;
+	top: anchor(bottom);
+	right: anchor(right);
+	position-try-fallbacks: flip-block;
+	margin: var(--spacing-xs) 0;
+	padding: var(--spacing-xs);
+	min-width: 190px;
+	max-height: calc(100dvh - var(--spacing-lg));
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-md);
+	background: var(--color-background);
+	box-shadow: 0 6px 24px rgb(0 0 0 / 16%);
+	color: var(--color-text);
+	cursor: default;
+}
+
+.menu [role='menuitem'] {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-md);
+	width: 100%;
+	padding: 0 var(--spacing-md);
+	min-height: 40px;
+	border: none;
+	border-radius: var(--border-radius-sm);
+	background: transparent;
+	color: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-md);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.menu svg {
+	font-size: var(--font-size-lg);
+}
+
+.menu [role='menuitem']:is(:hover, :focus-visible):not(:disabled) {
+	background: var(--color-button-background);
+}
+
+.menu [role='menuitem']:disabled {
+	opacity: 0.5;
+	cursor: wait;
+}
+
+.menu .danger {
+	position: relative;
+	margin-top: var(--spacing-sm);
+	color: color-mix(in srgb, var(--color-accent) 72%, var(--color-text));
+}
+
+.danger::before {
+	content: '';
+	position: absolute;
+	inset: calc(-1 * var(--spacing-xs)) var(--spacing-sm) auto;
+	height: 1px;
+	background: var(--color-border);
+}
