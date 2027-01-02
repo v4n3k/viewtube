@@ -62,7 +62,7 @@ export function ChannelHeader({ channelId }: { channelId: number }) {
 						<Avatar
 							channelId={channelId}
 							channelName={channel?.name}
-							src={channel ? channel.avatarUrl : (avatar?.src ?? null)}
+							src={channel ? channel.avatarUrl : avatar?.src ?? null}
 							size='2xl'
 							loading='eager'
 						/>
@@ -74,7 +74,7 @@ export function ChannelHeader({ channelId }: { channelId: number }) {
 					)}
 				</div>
 			</header>
-			{channel && <Divider />}
+			{channel && <Divider marginBlock='xl' />}
 		</>
 	);
 }
