@@ -38,7 +38,7 @@ function affectedByDeletion(query: Query, channelId: number) {
 		case 'channel':
 			// Subscriber counts can change on any channel the removed profile followed.
 			return true;
-		case 'myChannels':
+		case 'channels':
 		case 'comments':
 		case 'stats':
 			// Aggregate counts can change even when a deleted reply or reaction isn't cached.

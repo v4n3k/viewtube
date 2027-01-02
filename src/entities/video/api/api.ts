@@ -53,8 +53,8 @@ export async function getVideoById(videoId: number, signal?: AbortSignal) {
 	};
 }
 
-export function getRecommendedVideos(
-	params: PaginationParams,
+export function getPublicVideos(
+	params: PaginationParams & { q?: string; literal?: number },
 	signal?: AbortSignal,
 ) {
 	return http.get<PaginatedResponse<VideoCardDTO>>('/videos', {

@@ -1,6 +1,5 @@
 'use client';
 
-import { useSession } from '@/entities/session';
 import { PATH_GENERATORS } from '@/shared/config/routes';
 import { createChannel as createChannelApi } from '@/entities/channel/api';
 import { keys } from '@/shared/api';
@@ -11,7 +10,6 @@ import { toast } from 'react-toastify';
 export const useCreateChannel = () => {
 	const router = useRouter();
 	const client = useQueryClient();
-	const { userId } = useSession();
 
 	const mutation = useMutation({
 		mutationFn: createChannelApi,
@@ -19,7 +17,7 @@ export const useCreateChannel = () => {
 		onSuccess: async data => {
 			await Promise.all([
 				client.invalidateQueries({ queryKey: keys.session }),
-				client.invalidateQueries({ queryKey: keys.myChannels(userId) }),
+				client.invalidateQueries({ queryKey: keys.channelLists }),
 			]);
 			router.push(PATH_GENERATORS.channel(data.id));
 

@@ -11,12 +11,7 @@ import {
 	type QueryClient,
 } from '@tanstack/react-query';
 import type { ChannelVideoSort, VideoCardDTO, VideoDetailsDTO } from '../model';
-import {
-	getFeed,
-	getMyVideos,
-	getRecommendedVideos,
-	getVideoById,
-} from './api';
+import { getFeed, getMyVideos, getPublicVideos, getVideoById } from './api';
 
 export const videoOptions = (id: number, viewer: number | null) =>
 	queryOptions({
@@ -42,13 +37,26 @@ export const feedOptions = (
 			(channelId !== null && Number.isSafeInteger(channelId) && channelId > 0),
 		queryFn: ({ pageParam: page, signal }) => {
 			if (feed === 'recommended')
-				return getRecommendedVideos({ page, limit }, signal);
+				return getPublicVideos({ page, limit }, signal);
 			if (!channelId) throw new Error('Missing channel');
 			return getFeed(feed, channelId, { page, limit, sort }, signal);
 		},
 	});
 
 export const recommendations = () => feedOptions('recommended', null);
+
+export const videoSearchOptions = (q: string, literal?: number) =>
+	infiniteQueryOptions({
+		...pagination,
+		queryKey: literal
+			? [...keys.videoSearch(q), 'literal']
+			: keys.videoSearch(q),
+		queryFn: ({ pageParam: page, signal }) =>
+			getPublicVideos(
+				{ q, page, limit, ...(literal ? { literal } : {}) },
+				signal,
+			),
+	});
 
 export const myVideosOptions = (channelId: number | null) =>
 	infiniteQueryOptions({
@@ -79,7 +87,12 @@ export async function refreshCatalog(
 				const [, feed, owner] = query.queryKey;
 				if (feed === 'my-videos') return owner === channelId;
 				if (feed === 'videos') return owner === channelId;
-				if (feed === 'recommended' || feed === 'subscribed') return true;
+				if (
+					feed === 'recommended' ||
+					feed === 'subscribed' ||
+					feed === 'search'
+				)
+					return true;
 				// Publishing can put a previously hidden video back into a personal list.
 				if (kind === 'publish') return true;
 				if (kind === 'upload') return false;

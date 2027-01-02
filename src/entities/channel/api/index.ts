@@ -3,6 +3,7 @@ export {
 	deleteChannel,
 	getChannel,
 	getMyChannels,
+	searchChannels,
 	selectChannel,
 	subscribeToChannel,
 	unsubscribeFromChannel,

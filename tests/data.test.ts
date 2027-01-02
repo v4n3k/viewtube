@@ -129,6 +129,18 @@ describe('data ownership and pagination', () => {
 		expect(nextPage({ currentPage: 2, totalPages: 2 })).toBeUndefined();
 		expect(nextPage({ currentPage: 1, totalPages: 0 })).toBeUndefined();
 	});
+	it('refreshes cached searches when a video becomes public or hidden', async () => {
+		const client = new QueryClient();
+		const search = keys.videoSearch('Studio');
+		const channels = keys.channelSearch('Studio', 3);
+		client.setQueryData(channels, { pages: [] });
+		for (const kind of ['upload', 'publish', 'hide', 'delete'] as const) {
+			client.setQueryData(search, { pages: [{ items: [] }] });
+			await refreshCatalog(client, { channelId: 2, videoId: 17, kind });
+			expect(client.getQueryState(search)?.isInvalidated).toBe(true);
+		}
+		expect(client.getQueryState(channels)?.isInvalidated).toBe(true);
+	});
 });
 it('renders relative time in server HTML using the supplied clock', () => {
 	const date = '2026-03-01T01:00:00+03:00';

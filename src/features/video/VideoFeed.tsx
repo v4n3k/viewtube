@@ -10,6 +10,7 @@ import {
 	keepPreviousData,
 	useInfiniteQuery,
 	type InfiniteData,
+	type UseInfiniteQueryResult,
 } from '@tanstack/react-query';
 
 type VideoFeedProps = { title?: string } & (
@@ -20,7 +21,7 @@ type VideoFeedProps = { title?: string } & (
 const flatten = (data: InfiniteData<PaginatedResponse<VideoCardDTO>>) =>
 	data.pages.flatMap(page => page.items);
 
-function useVideoFeed(props: VideoFeedProps) {
+export function VideoFeed(props: VideoFeedProps) {
 	const { channelId } = useSession();
 	const options = feedOptions(
 		props.type,
@@ -28,15 +29,31 @@ function useVideoFeed(props: VideoFeedProps) {
 		props.type === 'videos' ? props.sort : undefined,
 	);
 
-	return useInfiniteQuery({
+	const feed = useInfiniteQuery({
 		...options,
 		select: flatten,
 		// Keep the grid tall enough to retain scroll while the new order loads.
 		placeholderData: props.type === 'videos' ? keepPreviousData : undefined,
 	});
+
+	return (
+		<VideoFeedList
+			feed={feed}
+			title={props.title}
+			withChannel={props.type !== 'videos'}
+		/>
+	);
 }
 
-export function VideoFeed(props: VideoFeedProps) {
+export function VideoFeedList({
+	feed,
+	title,
+	withChannel = true,
+}: {
+	feed: UseInfiniteQueryResult<VideoCardDTO[]>;
+	title?: string;
+	withChannel?: boolean;
+}) {
 	const {
 		data,
 		fetchNextPage,
@@ -48,9 +65,7 @@ export function VideoFeed(props: VideoFeedProps) {
 		isFetching,
 		isFetchNextPageError,
 		refetch,
-	} = useVideoFeed(props);
-
-	const withChannel = props.type !== 'videos';
+	} = feed;
 
 	return (
 		<InfiniteScroll
@@ -60,7 +75,7 @@ export function VideoFeed(props: VideoFeedProps) {
 		>
 			<DataList
 				dataName='videos'
-				title={props.title}
+				title={title}
 				items={data}
 				isLoading={isLoading}
 				isError={isError}
