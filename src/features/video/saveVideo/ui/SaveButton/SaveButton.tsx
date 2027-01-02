@@ -16,6 +16,7 @@ export function SaveButton({
 	isSaved: boolean;
 }) {
 	const { mutate, isPending } = useToggleSaveVideo(videoId);
+
 	return (
 		<Button
 			disabled={isPending}
