@@ -7,6 +7,7 @@ import {
 import type { StatsDataPoint } from '@/shared/lib/useChartTimeRange/types';
 import { getVideoActionPath } from '../lib/url';
 import type {
+	ChannelVideoSort,
 	VideoCardDTO,
 	MyVideoDTO,
 	VideoDetailsDTO,
@@ -52,7 +53,7 @@ export function getRecommendedVideos(
 export function getFeed(
 	feed: 'liked' | 'watchLater' | 'history' | 'subscribed' | 'videos',
 	channelId: number,
-	params: PaginationParams,
+	params: PaginationParams & { sort?: ChannelVideoSort },
 	signal: AbortSignal,
 ) {
 	return http.get<PaginatedResponse<VideoCardDTO>>(

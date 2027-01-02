@@ -1,4 +1,5 @@
 export type Visibility = 'public' | 'private';
+export type ChannelVideoSort = 'new' | 'popular' | 'old';
 
 interface VideoBase {
 	id: number;

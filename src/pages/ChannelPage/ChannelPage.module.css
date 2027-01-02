@@ -6,3 +6,7 @@
 	width: 100%;
 	margin: 0 auto;
 }
+
+.tabs {
+	margin: 0 var(--spacing-md) var(--spacing-lg);
+}

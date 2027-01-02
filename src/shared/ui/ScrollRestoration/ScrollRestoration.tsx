@@ -1,5 +1,6 @@
 'use client';
 
+import { PATH_GENERATORS } from '@/shared/config/routes';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
@@ -12,7 +13,12 @@ export function ScrollRestoration({
 }) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const returning = useRef(false);
-	const key = usePathname() + '?' + useSearchParams()?.toString();
+	const pathname = usePathname();
+	const params = new URLSearchParams(useSearchParams()?.toString());
+	// Sorting changes the order of the current channel's videos in place.
+	if (pathname?.startsWith(PATH_GENERATORS.channels() + '/'))
+		params.delete('sort');
+	const key = pathname + '?' + params.toString();
 	const positions = useRef(new Map<string, number>());
 
 	useLayoutEffect(() => {

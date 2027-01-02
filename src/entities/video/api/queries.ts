@@ -10,7 +10,7 @@ import {
 	type InfiniteData,
 	type QueryClient,
 } from '@tanstack/react-query';
-import type { VideoCardDTO, VideoDetailsDTO } from '../model';
+import type { ChannelVideoSort, VideoCardDTO, VideoDetailsDTO } from '../model';
 import {
 	getFeed,
 	getMyVideos,
@@ -29,13 +29,14 @@ const pagination = { initialPageParam: 1, getNextPageParam: nextPage };
 export const feedOptions = (
 	feed: Parameters<typeof getFeed>[0] | 'recommended',
 	channelId: number | null,
+	sort?: ChannelVideoSort,
 ) =>
 	infiniteQueryOptions({
 		...pagination,
 		queryKey:
 			feed === 'recommended'
 				? keys.recommendations
-				: keys.feed(feed, channelId),
+				: [...keys.feed(feed, channelId), ...(sort ? [sort] : [])],
 		enabled:
 			feed === 'recommended' ||
 			(channelId !== null && Number.isSafeInteger(channelId) && channelId > 0),
@@ -43,7 +44,7 @@ export const feedOptions = (
 			if (feed === 'recommended')
 				return getRecommendedVideos({ page, limit }, signal);
 			if (!channelId) throw new Error('Missing channel');
-			return getFeed(feed, channelId, { page, limit }, signal);
+			return getFeed(feed, channelId, { page, limit, sort }, signal);
 		},
 	});
 

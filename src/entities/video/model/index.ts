@@ -1,4 +1,5 @@
 export type {
+	ChannelVideoSort,
 	Video,
 	VideoCardDTO,
 	VideoDetailsDTO,
