@@ -29,6 +29,12 @@ const guest = http.createServer((req, res) => {
 	if (!cookies.includes(cookie)) return deny();
 	const path = req.url.split('?')[0];
 	const api = /^\/api\/[\w/-]+$/.test(path);
+	const media =
+		req.method === 'GET' &&
+		/^\/local-s3\/[a-z0-9-]+\/(?:videos|previews)\/\d+\/[a-f0-9-]{36}(?:\.(?:mp4|webm))?$/.test(
+			path,
+		) &&
+		/[?&]X-Amz-Signature=[a-f0-9]{64}(?:&|$)/.test(req.url);
 	if (!read) {
 		if (!api || !['POST', 'PATCH', 'DELETE'].includes(req.method))
 			return deny(405);
@@ -39,12 +45,13 @@ const guest = http.createServer((req, res) => {
 		/^\/(|subscriptions|my-videos|my-channels|history|watch-later|liked-videos|upload-video|create-channel|videos\/\d+(\/statistics)?|channels\/\d+|results|auth\/sign-(in|up)|favicon\.ico|avatar-placeholder\.svg|media\/(avatars|banners|previews)\/\d+|_next\/image|_next\/static\/(?:[\w.\-/()\[\]]|%(?:5[BbDd]|28|29))+)$/.test(
 			path,
 		);
-	if ((!api && !page) || path.includes('..')) return deny();
+	if ((!api && !page && !media) || path.includes('..')) return deny();
 	const headers = {};
 	// Both Next.js and the API read authToken. Keep the invitation on the gateway.
 	const session = cookies.find(c => c.startsWith(sessionCookie));
-	if (session)
+	if (session && !media)
 		headers.cookie = 'authToken=' + session.slice(sessionCookie.length);
+	if (media && req.headers.range) headers.range = req.headers.range;
 	if (!read) {
 		for (const h of ['content-type', 'content-length']) {
 			if (req.headers[h]) headers[h] = req.headers[h];
@@ -66,8 +73,8 @@ const guest = http.createServer((req, res) => {
 	const proxy = http.request(
 		{
 			host: '127.0.0.1',
-			port: api ? 4200 : nextPort,
-			path: req.url,
+			port: media ? 8333 : api ? 4200 : nextPort,
+			path: media ? req.url.slice('/local-s3'.length) : req.url,
 			method: req.method,
 			headers,
 			agent: false,
@@ -91,6 +98,8 @@ const guest = http.createServer((req, res) => {
 			for (const h of [
 				'content-type',
 				'content-length',
+				'accept-ranges',
+				'content-range',
 				'content-encoding',
 				'vary',
 				'link',
@@ -350,6 +359,7 @@ async function checkVideo(origin) {
 			}),
 		);
 		await page.route('http://*:4200/**', route => route.abort());
+		await page.route('http://*:8333/**', route => route.abort());
 		await page.goto(origin + '/invite/' + key, {
 			waitUntil: 'domcontentloaded',
 		});

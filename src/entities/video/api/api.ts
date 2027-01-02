@@ -32,11 +32,25 @@ export function getVideoStats(
 		signal,
 	});
 }
-export function getVideoById(videoId: number, signal?: AbortSignal) {
-	return http.get<VideoDetailsDTO>('/videos/' + videoId, {
+// The guest's loopback address belongs to their own device. Keep the S3
+// signature intact and let the invitation gateway forward the request.
+function mediaUrl(url: string) {
+	return process.env.NEXT_PUBLIC_API_URL === '/api' &&
+		url?.startsWith('http://127.0.0.1:8333/')
+		? url.replace('http://127.0.0.1:8333/', '/local-s3/')
+		: url;
+}
+
+export async function getVideoById(videoId: number, signal?: AbortSignal) {
+	const video = await http.get<VideoDetailsDTO>('/videos/' + videoId, {
 		signal,
 		cache: 'no-store',
 	});
+	return {
+		...video,
+		videoUrl: mediaUrl(video.videoUrl),
+		previewUrl: mediaUrl(video.previewUrl),
+	};
 }
 
 export function getRecommendedVideos(
@@ -62,15 +76,22 @@ export function getFeed(
 	);
 }
 
-export function getMyVideos(
+export async function getMyVideos(
 	channelId: number,
 	params: PaginationParams,
 	signal: AbortSignal,
 ) {
-	return http.get<PaginatedResponse<MyVideoDTO>>(
+	const page = await http.get<PaginatedResponse<MyVideoDTO>>(
 		'/channels/' + channelId + '/my-videos',
 		{ params: { ...params }, signal },
 	);
+	return {
+		...page,
+		items: page.items.map(video => ({
+			...video,
+			previewUrl: mediaUrl(video.previewUrl),
+		})),
+	};
 }
 
 export const likeVideo = (p: VideoActionParams) =>
