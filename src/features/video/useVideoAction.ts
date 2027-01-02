@@ -24,13 +24,21 @@ function useVideoAction<T>(
 	return useMutation({
 		mutationFn: (value: T) =>
 			action({ channelId: requireChannel(channelId), videoId }, value),
-		onSuccess: () =>
-			Promise.all([
+		onSuccess: () => {
+			const invalidations = [
 				client.invalidateQueries({ queryKey: keys.video(videoId) }),
 				client.invalidateQueries({ queryKey: keys.feed(feed, channelId) }),
-				feed === 'liked' &&
+			];
+
+			if (feed === 'liked') {
+				invalidations.push(
 					client.invalidateQueries({ queryKey: keys.stats(videoId) }),
-			]),
+					client.invalidateQueries({ queryKey: keys.ownCatalogs }),
+				);
+			}
+
+			return Promise.all(invalidations);
+		},
 	});
 }
 

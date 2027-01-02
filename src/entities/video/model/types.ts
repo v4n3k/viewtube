@@ -20,6 +20,7 @@ export interface VideoCardDTO extends VideoBase {
 }
 
 export interface MyVideoDTO extends VideoCardDTO {
+	likesCount: number;
 	commentsCount: number;
 }
 

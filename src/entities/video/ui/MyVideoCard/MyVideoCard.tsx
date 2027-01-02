@@ -1,10 +1,19 @@
 'use client';
 
 import { PATH_GENERATORS } from '@/shared/config/routes';
-import { formatDate } from '@/shared/lib/format';
+import { formatCompactNumber, formatDate } from '@/shared/lib/format';
 import { formatViews } from '@/entities/video/lib';
-import { Button, ButtonLink, Toggle } from '@/shared/ui';
-import { EditIcon, TrashIcon } from '@/shared/ui/icons';
+import { Button, ButtonLink, DropdownMenu, Toggle } from '@/shared/ui';
+import {
+	CommentsIcon,
+	EditIcon,
+	LikeIcon,
+	PrivateIcon,
+	PublicIcon,
+	StatsIcon,
+	TrashIcon,
+	ViewsIcon,
+} from '@/shared/ui/icons';
 import { memo } from 'react';
 import type {
 	VideoActionHandler,
@@ -33,9 +42,14 @@ export const MyVideoCard = memo(function MyVideoCard({
 		description,
 		createdAt,
 		views,
+		likesCount,
 		commentsCount,
 		visibility,
 	} = video;
+	const isPublic = visibility === 'public';
+	const editHref = PATH_GENERATORS.editVideo(id);
+	const statsHref = PATH_GENERATORS.videoStats(id);
+	const date = formatDate(new Date(createdAt));
 
 	const handleDeleteClick = () => {
 		onDelete(id);
@@ -61,27 +75,76 @@ export const MyVideoCard = memo(function MyVideoCard({
 			</VideoPreview>
 
 			<div className={styles.stats}>
-				<span>{formatDate(new Date(createdAt))}</span>
+				<time dateTime={createdAt}>{date}</time>
+				<div className={styles.counts}>
+					<span title={`${views} views`}>
+						<ViewsIcon role='img' aria-label='Views' />
+						{formatCompactNumber(views)}
+					</span>
+					<span title={`${likesCount} likes`}>
+						<LikeIcon role='img' aria-label='Likes' />
+						{formatCompactNumber(likesCount)}
+					</span>
+					<span title={`${commentsCount} comments`}>
+						<CommentsIcon role='img' aria-label='Comments' />
+						{formatCompactNumber(commentsCount)}
+					</span>
+				</div>
+			</div>
+
+			<div className={styles.visibility}>
+				{isPublic ? <PublicIcon aria-hidden /> : <PrivateIcon aria-hidden />}
+				{isPublic ? 'Public' : 'Private'}
+			</div>
+
+			<div className={styles.actions}>
+				<DropdownMenu
+					label={`Actions for ${title}`}
+					items={[
+						{ label: 'Edit', icon: <EditIcon aria-hidden />, href: editHref },
+						{
+							label: 'Stats',
+							icon: <StatsIcon aria-hidden />,
+							href: statsHref,
+						},
+						{
+							label: isPublic ? 'Make private' : 'Make public',
+							icon: isPublic ? (
+								<PrivateIcon aria-hidden />
+							) : (
+								<PublicIcon aria-hidden />
+							),
+							disabled: isUpdating,
+							onSelect: () => handleVisibilityToggle(!isPublic),
+						},
+						{
+							label: 'Delete',
+							icon: <TrashIcon aria-hidden />,
+							danger: true,
+							onSelect: handleDeleteClick,
+						},
+					]}
+				/>
+			</div>
+
+			<div className={styles.mobileStats}>
+				<span>{date}</span>
 				<span>{formatViews(views)} views</span>
 				<span>{commentsCount} comments</span>
 			</div>
 
-			<div className={styles.visibility}>
+			<div className={styles.mobileVisibility}>
 				<Toggle
 					disabled={isUpdating}
-					checked={visibility === 'public'}
+					checked={isPublic}
 					onChange={handleVisibilityToggle}
 					label='Public'
 				/>
-				<ButtonLink href={PATH_GENERATORS.videoStats(id)}>Stats</ButtonLink>
+				<ButtonLink href={statsHref}>Stats</ButtonLink>
 			</div>
 
-			<div className={styles.actions}>
-				<ButtonLink
-					variant='primary'
-					fullWidth
-					href={PATH_GENERATORS.editVideo(id)}
-				>
+			<div className={styles.mobileActions}>
+				<ButtonLink variant='primary' fullWidth href={editHref}>
 					Edit <EditIcon />
 				</ButtonLink>
 				<Button

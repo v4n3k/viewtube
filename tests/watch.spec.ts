@@ -1051,6 +1051,41 @@ test('like refreshes both the active controls and the cached liked feed', async 
 	).toBeVisible();
 });
 
+test('switching from like to dislike refreshes cached My videos', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	let likesCount = 0;
+	await page.route('**/channels/6/my-videos?*', route =>
+		route.fulfill({
+			json: list([
+				{ ...video, visibility: 'public', commentsCount: 0, likesCount },
+			]),
+		}),
+	);
+	await page.route('**/channels/6/videos/17/like', route => {
+		likesCount = 1;
+		return route.fulfill({ status: 204 });
+	});
+	await page.route('**/channels/6/videos/17/dislike', route => {
+		likesCount = 0;
+		return route.fulfill({ status: 204 });
+	});
+	await page.goto('/my-videos');
+	await expect(page.getByTitle('0 likes')).toBeVisible();
+	for (const [reaction, count] of [
+		[/^Like,/, 1],
+		[/^Dislike$/, 0],
+	] as const) {
+		await page.getByRole('link', { name: video.title }).click();
+		const button = page.getByRole('button', { name: reaction });
+		await button.click();
+		await expect(button).toBeEnabled();
+		await page.getByRole('link', { name: 'My videos' }).click();
+		await expect(page.getByTitle(count + ' likes')).toHaveText(String(count));
+	}
+});
+
 test('first page stays mounted during pagination', async ({ page }) => {
 	await mockApi(page, 6);
 	let release!: () => void;
@@ -1100,13 +1135,132 @@ test('failed visibility change rolls back the optimistic update', async ({
 		return route.fulfill({ status: 500, json: { error: 'Unavailable' } });
 	});
 	await page.goto('/my-videos');
-	const toggle = page.getByRole('checkbox', { name: 'Public' });
-	await expect(toggle).toBeChecked();
-	await page.getByText('Public', { exact: true }).click();
-	await expect(toggle).not.toBeChecked();
+	const actions = page.getByRole('button', {
+		name: 'Actions for ' + video.title,
+	});
+	const status = page
+		.locator('main')
+		.getByText('Public', { exact: true })
+		.filter({ visible: true });
+	await expect(status).toBeVisible();
+	await actions.click();
+	await page.getByRole('menuitem', { name: 'Make private' }).click();
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(page.getByText('Private', { exact: true })).toBeVisible();
+	await actions.click();
+	await expect(
+		page.getByRole('menuitem', { name: 'Make public' }),
+	).toBeDisabled();
+	await page.keyboard.press('Escape');
 	release();
-	await expect(toggle).toBeChecked();
+	await expect(status).toBeVisible();
 	await expect(page.getByText('Failed to change visibility')).toBeVisible();
+});
+
+test('my video actions open above the last row and keep deletion behind confirmation', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await page.route('**/channels/6/my-videos?*', route =>
+		route.fulfill({
+			json: list(
+				Array.from({ length: 5 }, (_, i) => ({
+					...video,
+					id: video.id + i,
+					title: 'Clip ' + i,
+					visibility: 'private',
+					commentsCount: 1234,
+				})),
+			),
+		}),
+	);
+	await page.goto('/my-videos');
+	const menu = page.getByRole('menu');
+	const first = page.getByRole('button', { name: 'Actions for Clip 0' });
+	await first.click();
+	const topButton = (await first.boundingBox())!;
+	expect((await menu.boundingBox())!.y).toBeCloseTo(
+		topButton.y + topButton.height + 4,
+		0,
+	);
+	await page.getByRole('heading', { name: 'My videos' }).click();
+	await expect(menu).toBeHidden();
+	const actions = page.getByRole('button', { name: 'Actions for Clip 4' });
+	await actions.scrollIntoViewIfNeeded();
+	await actions.click();
+	const edit = menu.getByRole('menuitem', { name: 'Edit' });
+	await expect(edit).toBeFocused();
+	await expect(edit).toHaveAttribute('href', '/edit-video/21');
+	await expect(menu.getByRole('menuitem', { name: 'Stats' })).toHaveAttribute(
+		'href',
+		'/videos/21/statistics',
+	);
+	await expect(
+		menu.getByRole('menuitem', { name: 'Make public' }),
+	).toBeEnabled();
+	const box = (await menu.boundingBox())!;
+	const button = (await actions.boundingBox())!;
+	expect(box.x + box.width).toBeCloseTo(button.x + button.width, 0);
+	expect(box.y + box.height).toBeCloseTo(button.y - 4, 0);
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	await expect(actions).toBeFocused();
+	await actions.press('Enter');
+	await expect(edit).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(menu).toBeHidden();
+	const dialog = page.getByRole('dialog', { name: 'Delete video' });
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(actions).toBeFocused();
+	await expect(page).toHaveURL('/my-videos');
+});
+
+test('my video metadata fits narrow desktops and mobile keeps its controls', async ({
+	page,
+}) => {
+	await mockApi(page, 6);
+	await page.route('**/channels/6/my-videos?*', route =>
+		route.fulfill({
+			json: list([
+				{
+					...video,
+					title: 'a'.repeat(160),
+					description: 'b'.repeat(600),
+					visibility: 'public',
+					views: 999900000,
+					commentsCount: 123400,
+				},
+			]),
+		}),
+	);
+	await page.goto('/my-videos');
+	const card = page.getByRole('main').getByRole('listitem');
+	const actions = card.getByRole('button', { name: /Actions for/ });
+	for (const width of [1440, 1100, 1024, 761]) {
+		await page.setViewportSize({ width, height: 800 });
+		await expect(actions).toBeInViewport();
+		expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(
+			true,
+		);
+		await expect(card.getByTitle('12300 likes')).toHaveText('12.3K');
+		const [date, views, likes, comments] = await card
+			.locator(
+				'time, [aria-label="Views"], [aria-label="Likes"], [aria-label="Comments"]',
+			)
+			.evaluateAll(elements =>
+				elements.map(el => el.getBoundingClientRect().toJSON()),
+			);
+		expect(date.bottom).toBeLessThan(views.top);
+		expect(likes.top).toBe(views.top);
+		expect(comments.top).toBe(views.top);
+	}
+	await page.setViewportSize({ width: 390, height: 800 });
+	await expect(actions).toBeHidden();
+	await expect(card.getByRole('checkbox', { name: 'Public' })).toBeChecked();
+	await expect(card.getByRole('link', { name: 'Edit' })).toBeVisible();
 });
 
 test('upload form sends multipart data and routes to the refreshed catalog', async ({

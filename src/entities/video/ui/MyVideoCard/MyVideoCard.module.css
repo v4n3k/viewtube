@@ -1,20 +1,26 @@
 .myVideoCard {
 	position: relative;
-	display: flex;
-	gap: var(--spacing-xl);
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr) 232px 84px 40px;
+	align-items: center;
+	gap: clamp(12px, 2cqi, 24px);
 	width: 100%;
-	list-style: none;
+	border-radius: var(--border-radius-sm);
 	cursor: pointer;
-	transition: transform var(--transition-speed-normal) ease-in-out;
+	transition:
+		background-color var(--transition-speed-fast),
+		box-shadow var(--transition-speed-fast);
 }
 
-.myVideoCard:hover {
-	transform: scale(0.99);
+@media (width > 760px) {
+	.myVideoCard:is(:hover, :has(:focus-visible), :has(:popover-open)) {
+		background-color: var(--color-button-background);
+		box-shadow: 0 0 0 var(--spacing-sm) var(--color-button-background);
+	}
 }
 
 .previewContainer {
-	width: 240px;
-	flex-shrink: 0;
+	width: 100%;
 }
 
 .titleAndDescription {
@@ -22,105 +28,195 @@
 	flex-direction: column;
 	gap: var(--spacing-sm);
 	max-width: 600px;
-	width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.title,
+.description {
+	line-height: 1.25;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	text-overflow: ellipsis;
 }
 
 .title {
 	font-size: var(--font-size-lg);
 	color: var(--color-text);
 	font-weight: var(--font-weight-xl);
-	line-height: 1.25;
-	overflow: hidden;
-	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
-	-webkit-box-orient: vertical;
-	text-overflow: ellipsis;
 }
 
 .description {
 	font-size: var(--font-size-sm);
 	color: var(--color-secondary);
 	font-weight: var(--font-weight-sm);
-	line-height: 1.25;
-	overflow: hidden;
-	display: -webkit-box;
-	-webkit-line-clamp: 4;
-	line-clamp: 4;
-	-webkit-box-orient: vertical;
-	text-overflow: ellipsis;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
 }
 
-.stats {
-	display: flex;
-	gap: var(--spacing-xs);
-	width: 320px;
-	margin: auto 0;
-	font-size: var(--font-size-sm);
-	color: var(--color-text);
-	font-weight: var(--font-weight-lg);
-}
-
-.stats span {
-	white-space: nowrap;
-}
-
-.stats span:not(:last-child)::after {
-	content: '•';
-	margin-left: var(--spacing-xs);
-	color: var(--color-text);
-	font-weight: var(--font-weight-md);
-}
-
-.visibility {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	gap: var(--spacing-sm);
-}
-
+.stats,
+.visibility,
 .actions {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-sm);
-	margin: auto 0;
-}
-
-.actions,
-.visibility {
 	position: relative;
 	z-index: 2;
 	cursor: default;
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-md);
 }
 
-@media (max-width: 1250px) {
+.stats {
+	display: grid;
+	gap: var(--spacing-xs);
+}
+
+.stats time {
+	color: var(--color-secondary);
+	font-weight: var(--font-weight-sm);
+}
+
+.counts,
+.counts span,
+.visibility {
+	display: flex;
+	align-items: center;
+}
+
+.counts {
+	gap: var(--spacing-md);
+	font-variant-numeric: tabular-nums;
+}
+
+.counts span {
+	gap: var(--spacing-xs);
+}
+
+.visibility {
+	gap: var(--spacing-sm);
+}
+
+.counts svg,
+.visibility svg {
+	font-size: var(--font-size-md);
+	color: var(--color-secondary);
+}
+
+.mobileStats,
+.mobileVisibility,
+.mobileActions {
+	display: none;
+}
+
+@container (width < 800px) {
 	.myVideoCard {
-		flex-wrap: wrap;
-		gap: 12px;
+		grid-template-columns: min(32cqi, 240px) minmax(0, 1fr) 84px 40px;
+		row-gap: var(--spacing-sm);
+	}
+
+	.previewContainer,
+	.actions {
+		grid-row: 1 / 3;
+	}
+
+	.actions {
+		grid-column: -2;
 	}
 
 	.titleAndDescription {
-		overflow-wrap: anywhere;
+		grid-column: 2 / 4;
+		align-self: end;
 	}
 
+	.description {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+}
+
+@container (width < 600px) {
 	.stats {
-		flex-wrap: wrap;
-		width: 100%;
+		grid-area: 2 / 2 / 3 / 4;
 	}
 
-	.actions,
 	.visibility {
-		flex-direction: row;
-		margin: 0;
+		grid-area: 2 / 3;
+		align-self: start;
+	}
+}
+
+@media (max-width: 760px) {
+	.myVideoCard {
+		display: flex;
 		flex-wrap: wrap;
+		gap: var(--spacing-md);
+		align-items: stretch;
+		transition: transform var(--transition-speed-normal) ease-in-out;
 	}
 
-	.actions > :is(button, a) {
-		width: auto;
+	.myVideoCard:hover {
+		transform: scale(0.99);
+	}
+
+	.stats,
+	.visibility,
+	.actions {
+		display: none;
 	}
 
 	.previewContainer {
+		width: 240px;
 		max-width: 100%;
+		flex-shrink: 0;
+	}
+
+	.titleAndDescription {
+		width: 100%;
+	}
+
+	.description {
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+	}
+
+	.mobileStats,
+	.mobileVisibility,
+	.mobileActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-sm);
+	}
+
+	.mobileStats {
+		width: 100%;
+		gap: var(--spacing-xs);
+		font-size: var(--font-size-sm);
+		font-weight: var(--font-weight-lg);
+	}
+
+	.mobileStats span {
+		white-space: nowrap;
+	}
+
+	.mobileStats span:not(:last-child)::after {
+		content: '•';
+		margin-left: var(--spacing-xs);
+		font-weight: var(--font-weight-md);
+	}
+
+	.mobileVisibility,
+	.mobileActions {
+		position: relative;
+		z-index: 2;
+		cursor: default;
+	}
+
+	.mobileVisibility {
+		justify-content: center;
+		align-items: center;
+	}
+
+	.mobileActions > :is(button, a) {
+		width: auto;
 	}
 }
